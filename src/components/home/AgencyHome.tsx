@@ -22,11 +22,21 @@ import {
 } from "@/components/ui/accordion";
 import { BookCallDialog, bookCallClassName } from "@/components/marketing/BookCallDialog";
 import { siteConfig } from "@/config/site";
+import { luxvoraArticles } from "@/content/blog";
 import { homeSlides } from "@/content/slides";
 import { cn } from "@/lib/utils";
 
 const accent = "text-blue-700";
 const muted = "text-zinc-600";
+
+function articleMonth(iso: string) {
+  const [year, month] = iso.split("-");
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(Number(year), Number(month) - 1, 1)));
+}
 
 const industries = [
   "Capital Markets",
@@ -40,7 +50,8 @@ const industries = [
 const services = [
   {
     title: "AI Solutions",
-    description: "Models, retrieval systems, and automation built around your documents and workflows.",
+    description:
+      "Models, retrieval systems, and automation built around your documents and workflows.",
     to: "/solutions/$slug" as const,
     slug: "ai-development",
     icon: BrainCircuit,
@@ -61,25 +72,29 @@ const services = [
   },
   {
     title: "Product & MVP Development",
-    description: "From a scoped concept to a market-ready product with an architecture that can grow.",
+    description:
+      "From a scoped concept to a market-ready product with an architecture that can grow.",
     to: "/services" as const,
     icon: Rocket,
   },
   {
     title: "Technical Leadership",
-    description: "Senior technology guidance for teams that need direction without a full-time executive hire.",
+    description:
+      "Senior technology guidance for teams that need direction without a full-time executive hire.",
     to: "/about" as const,
     icon: Users,
   },
   {
     title: "Technical Due Diligence",
-    description: "Code, architecture, security, and delivery risk reviewed for investors and buyers.",
+    description:
+      "Code, architecture, security, and delivery risk reviewed for investors and buyers.",
     to: "/case-studies" as const,
     icon: Search,
   },
   {
     title: "Consulting & Strategy",
-    description: "Roadmaps for technology adoption, architecture, and the first production release.",
+    description:
+      "Roadmaps for technology adoption, architecture, and the first production release.",
     to: "/contact" as const,
     icon: Compass,
   },
@@ -94,22 +109,26 @@ const steps = [
   {
     title: "Plan",
     summary: "Tech roadmap with ROI",
-    detail: "A sequenced plan that ties stack choices to cost, compliance, and a measurable first release.",
+    detail:
+      "A sequenced plan that ties stack choices to cost, compliance, and a measurable first release.",
   },
   {
     title: "Prototype",
     summary: "Clickable demo in 2 weeks",
-    detail: "A working slice stakeholders can click, grounded in real data shapes rather than a slide mock.",
+    detail:
+      "A working slice stakeholders can click, grounded in real data shapes rather than a slide mock.",
   },
   {
     title: "Launch",
     summary: "Secure, compliant deployment",
-    detail: "Production rollout with access control, monitoring, and an operator path your team can run.",
+    detail:
+      "Production rollout with access control, monitoring, and an operator path your team can run.",
   },
   {
     title: "Grow",
     summary: "Iterative features & support",
-    detail: "Evaluation, incremental features, and support after go-live so the system keeps earning its place.",
+    detail:
+      "Evaluation, incremental features, and support after go-live so the system keeps earning its place.",
   },
 ];
 
@@ -310,7 +329,9 @@ export function AgencyHome() {
         <div className="absolute inset-0 bg-gradient-to-r from-white via-white/92 to-white/75" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
           <div className="anim-rise">
-            <p className={cn("text-sm font-medium", accent)}>AI & Web3 company · {siteConfig.address}</p>
+            <p className={cn("text-sm font-medium", accent)}>
+              AI & Web3 company · {siteConfig.address}
+            </p>
             <h1 className="font-display mt-4 max-w-4xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl lg:leading-[1.05]">
               We build AI & Web3 products that drive revenue.
             </h1>
@@ -339,7 +360,61 @@ export function AgencyHome() {
 
       <LuxvoraFeature />
 
-      <section className="overflow-hidden border-b border-zinc-200 bg-zinc-50" aria-label="Industries">
+      <section className="border-b border-zinc-200 bg-white" aria-labelledby="home-articles">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className={cn("text-xs font-semibold tracking-widest uppercase", accent)}>
+                Articles
+              </p>
+              <h2
+                id="home-articles"
+                className="font-display mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+              >
+                Luxvora, month by month
+              </h2>
+            </div>
+            <Link
+              to="/blog"
+              className="inline-flex items-center gap-2 text-sm font-medium text-zinc-950 underline-offset-4 hover:underline"
+            >
+              All articles
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {luxvoraArticles().map((post) => (
+              <li key={post.slug}>
+                <Link
+                  to="/blog/$slug"
+                  params={{ slug: post.slug }}
+                  className="flex h-full flex-col overflow-hidden rounded-xl border border-zinc-200 hover:border-zinc-400"
+                >
+                  {post.image ? (
+                    <img
+                      src={post.image.src}
+                      alt={post.image.alt}
+                      className="aspect-video w-full object-cover"
+                    />
+                  ) : null}
+                  <div className="flex flex-1 flex-col p-6">
+                    <p className="text-xs text-zinc-500">
+                      {articleMonth(post.date)} · {post.category}
+                    </p>
+                    <h3 className="mt-3 text-lg font-semibold tracking-tight">{post.title}</h3>
+                    <p className={cn("mt-3 text-sm leading-relaxed", muted)}>{post.excerpt}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section
+        className="overflow-hidden border-b border-zinc-200 bg-zinc-50"
+        aria-label="Industries"
+      >
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
           <h2 className={cn("text-center text-sm font-medium tracking-wide", muted)}>
             Startups and enterprises build with us
@@ -436,7 +511,11 @@ export function AgencyHome() {
           </div>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((service, index) => (
-              <li key={service.title} className="anim-rise" style={{ animationDelay: `${index * 70}ms` }}>
+              <li
+                key={service.title}
+                className="anim-rise"
+                style={{ animationDelay: `${index * 70}ms` }}
+              >
                 <ServiceLink
                   service={service}
                   className="group flex h-full flex-col rounded-2xl border border-zinc-200 bg-white p-6 transition-transform duration-300 hover:-translate-y-1 hover:border-blue-300"
@@ -445,7 +524,9 @@ export function AgencyHome() {
                     <service.icon className="size-5" aria-hidden="true" />
                   </span>
                   <h3 className="mt-5 text-lg font-semibold tracking-tight">{service.title}</h3>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600">{service.description}</p>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-600">
+                    {service.description}
+                  </p>
                   <span className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-blue-700">
                     Learn more
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
@@ -465,9 +546,14 @@ export function AgencyHome() {
       >
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">How we work</h2>
+            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              How we work
+            </h2>
             <BookCallDialog>
-              <button type="button" className="text-sm font-semibold text-blue-700 underline-offset-4 hover:underline">
+              <button
+                type="button"
+                className="text-sm font-semibold text-blue-700 underline-offset-4 hover:underline"
+              >
                 Schedule a workshop
               </button>
             </BookCallDialog>
@@ -502,7 +588,10 @@ export function AgencyHome() {
             })}
           </ol>
           {activeStep ? (
-            <p key={activeStep.title} className="anim-swap mt-6 max-w-3xl text-base leading-relaxed text-zinc-700">
+            <p
+              key={activeStep.title}
+              className="anim-swap mt-6 max-w-3xl text-base leading-relaxed text-zinc-700"
+            >
               <span className="font-semibold text-zinc-950">Phase: {activeStep.title}. </span>
               {activeStep.detail}
             </p>
@@ -572,7 +661,10 @@ export function AgencyHome() {
             </div>
           </div>
           {activeStory ? (
-            <figure key={activeStory.org} className="anim-swap mt-8 rounded-3xl border border-zinc-200 bg-zinc-50 p-8 sm:p-10">
+            <figure
+              key={activeStory.org}
+              className="anim-swap mt-8 rounded-3xl border border-zinc-200 bg-zinc-50 p-8 sm:p-10"
+            >
               <blockquote className="max-w-3xl text-xl leading-relaxed tracking-tight text-zinc-950 sm:text-2xl">
                 “{activeStory.quote}”
               </blockquote>

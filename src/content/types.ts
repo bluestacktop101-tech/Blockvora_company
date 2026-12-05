@@ -84,6 +84,28 @@ export type CaseStudy = {
   relatedCaseStudies: string[];
 };
 
+export type BlogLink = {
+  label: string;
+  to: string;
+};
+
+export type BlogTable = {
+  caption: string;
+  headers: string[];
+  rows: string[][];
+  align?: Array<"left" | "right">;
+};
+
+export type BlogSection = {
+  heading: string;
+  body: string;
+  paragraphs?: string[];
+  table?: BlogTable;
+  /** Paragraphs that follow a table. */
+  after?: string[];
+  links?: BlogLink[];
+};
+
 export type BlogPost = {
   slug: string;
   title: string;
@@ -93,18 +115,14 @@ export type BlogPost = {
   readTime: string;
   author: string;
   authorRole: string;
-  sections: { heading: string; body: string }[];
+  image?: { src: string; alt: string };
+  sections: BlogSection[];
   relatedPosts: string[];
+  links?: BlogLink[];
 };
 
 /** Coarse hiring-board filters (like All / Engineering / Product …). */
-export type JobDepartment =
-  | "Engineering"
-  | "Product"
-  | "Design"
-  | "Data"
-  | "Operations"
-  | "Trust";
+export type JobDepartment = "Engineering" | "Product" | "Design" | "Data" | "Operations" | "Trust";
 
 export type JobPosting = {
   slug: string;

@@ -47,6 +47,7 @@ export function blogCards(slugs: string[]): LinkCardItem[] {
         description: post.excerpt,
         to: `/blog/${post.slug}`,
         meta: `${post.category} · ${post.readTime}`,
+        image: post.image,
       },
     ];
   });
