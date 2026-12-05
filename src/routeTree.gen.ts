@@ -18,9 +18,11 @@ import { Route as BorrowingRouteImport } from './routes/borrowing'
 import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CaseStudiesRouteImport } from './routes/case-studies'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as IndustriesRouteImport } from './routes/industries'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as LendingRouteImport } from './routes/lending'
+import { Route as LuxvoraRouteImport } from './routes/luxvora'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -32,6 +34,8 @@ import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CareersIndexRouteImport } from './routes/careers.index'
 import { Route as CareersSlugRouteImport } from './routes/careers.$slug'
 import { Route as CaseStudiesSlugRouteImport } from './routes/case-studies.$slug'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as DocsIdRouteImport } from './routes/docs.$id'
 import { Route as IndustriesSlugRouteImport } from './routes/industries.$slug'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 
@@ -80,6 +84,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndustriesRoute = IndustriesRouteImport.update({
   id: '/industries',
   path: '/industries',
@@ -93,6 +102,11 @@ const LeaderboardRoute = LeaderboardRouteImport.update({
 const LendingRoute = LendingRouteImport.update({
   id: '/lending',
   path: '/lending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LuxvoraRoute = LuxvoraRouteImport.update({
+  id: '/luxvora',
+  path: '/luxvora',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
@@ -150,6 +164,16 @@ const CaseStudiesSlugRoute = CaseStudiesSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => CaseStudiesRoute,
 } as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsIdRoute = DocsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => DocsRoute,
+} as any)
 const IndustriesSlugRoute = IndustriesSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -171,9 +195,11 @@ export interface FileRoutesByFullPath {
   '/careers': typeof CareersRouteWithChildren
   '/case-studies': typeof CaseStudiesRouteWithChildren
   '/contact': typeof ContactRoute
+  '/docs': typeof DocsRouteWithChildren
   '/industries': typeof IndustriesRouteWithChildren
   '/leaderboard': typeof LeaderboardRoute
   '/lending': typeof LendingRoute
+  '/luxvora': typeof LuxvoraRoute
   '/marketplace': typeof MarketplaceRoute
   '/platforms': typeof PlatformsRoute
   '/privacy': typeof PrivacyRoute
@@ -184,9 +210,11 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof BlogSlugRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
+  '/docs/$id': typeof DocsIdRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/careers/': typeof CareersIndexRoute
+  '/docs/': typeof DocsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -200,6 +228,7 @@ export interface FileRoutesByTo {
   '/industries': typeof IndustriesRouteWithChildren
   '/leaderboard': typeof LeaderboardRoute
   '/lending': typeof LendingRoute
+  '/luxvora': typeof LuxvoraRoute
   '/marketplace': typeof MarketplaceRoute
   '/platforms': typeof PlatformsRoute
   '/privacy': typeof PrivacyRoute
@@ -210,9 +239,11 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof BlogSlugRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
+  '/docs/$id': typeof DocsIdRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/careers': typeof CareersIndexRoute
+  '/docs': typeof DocsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -225,9 +256,11 @@ export interface FileRoutesById {
   '/careers': typeof CareersRouteWithChildren
   '/case-studies': typeof CaseStudiesRouteWithChildren
   '/contact': typeof ContactRoute
+  '/docs': typeof DocsRouteWithChildren
   '/industries': typeof IndustriesRouteWithChildren
   '/leaderboard': typeof LeaderboardRoute
   '/lending': typeof LendingRoute
+  '/luxvora': typeof LuxvoraRoute
   '/marketplace': typeof MarketplaceRoute
   '/platforms': typeof PlatformsRoute
   '/privacy': typeof PrivacyRoute
@@ -238,9 +271,11 @@ export interface FileRoutesById {
   '/blog/$slug': typeof BlogSlugRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
+  '/docs/$id': typeof DocsIdRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/careers/': typeof CareersIndexRoute
+  '/docs/': typeof DocsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -254,9 +289,11 @@ export interface FileRouteTypes {
     | '/careers'
     | '/case-studies'
     | '/contact'
+    | '/docs'
     | '/industries'
     | '/leaderboard'
     | '/lending'
+    | '/luxvora'
     | '/marketplace'
     | '/platforms'
     | '/privacy'
@@ -267,9 +304,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/careers/$slug'
     | '/case-studies/$slug'
+    | '/docs/$id'
     | '/industries/$slug'
     | '/solutions/$slug'
     | '/careers/'
+    | '/docs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -283,6 +322,7 @@ export interface FileRouteTypes {
     | '/industries'
     | '/leaderboard'
     | '/lending'
+    | '/luxvora'
     | '/marketplace'
     | '/platforms'
     | '/privacy'
@@ -293,9 +333,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/careers/$slug'
     | '/case-studies/$slug'
+    | '/docs/$id'
     | '/industries/$slug'
     | '/solutions/$slug'
     | '/careers'
+    | '/docs'
   id:
     | '__root__'
     | '/'
@@ -307,9 +349,11 @@ export interface FileRouteTypes {
     | '/careers'
     | '/case-studies'
     | '/contact'
+    | '/docs'
     | '/industries'
     | '/leaderboard'
     | '/lending'
+    | '/luxvora'
     | '/marketplace'
     | '/platforms'
     | '/privacy'
@@ -320,9 +364,11 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/careers/$slug'
     | '/case-studies/$slug'
+    | '/docs/$id'
     | '/industries/$slug'
     | '/solutions/$slug'
     | '/careers/'
+    | '/docs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -335,9 +381,11 @@ export interface RootRouteChildren {
   CareersRoute: typeof CareersRouteWithChildren
   CaseStudiesRoute: typeof CaseStudiesRouteWithChildren
   ContactRoute: typeof ContactRoute
+  DocsRoute: typeof DocsRouteWithChildren
   IndustriesRoute: typeof IndustriesRouteWithChildren
   LeaderboardRoute: typeof LeaderboardRoute
   LendingRoute: typeof LendingRoute
+  LuxvoraRoute: typeof LuxvoraRoute
   MarketplaceRoute: typeof MarketplaceRoute
   PlatformsRoute: typeof PlatformsRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -412,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/industries': {
       id: '/industries'
       path: '/industries'
@@ -431,6 +486,13 @@ declare module '@tanstack/react-router' {
       path: '/lending'
       fullPath: '/lending'
       preLoaderRoute: typeof LendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/luxvora': {
+      id: '/luxvora'
+      path: '/luxvora'
+      fullPath: '/luxvora'
+      preLoaderRoute: typeof LuxvoraRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/marketplace': {
@@ -510,6 +572,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaseStudiesSlugRouteImport
       parentRoute: typeof CaseStudiesRoute
     }
+    '/docs/': {
+      id: '/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/$id': {
+      id: '/docs/$id'
+      path: '/$id'
+      fullPath: '/docs/$id'
+      preLoaderRoute: typeof DocsIdRouteImport
+      parentRoute: typeof DocsRoute
+    }
     '/industries/$slug': {
       id: '/industries/$slug'
       path: '/$slug'
@@ -562,6 +638,18 @@ const CaseStudiesRouteWithChildren = CaseStudiesRoute._addFileChildren(
   CaseStudiesRouteChildren,
 )
 
+interface DocsRouteChildren {
+  DocsIdRoute: typeof DocsIdRoute
+  DocsIndexRoute: typeof DocsIndexRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsIdRoute: DocsIdRoute,
+  DocsIndexRoute: DocsIndexRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
+
 interface IndustriesRouteChildren {
   IndustriesSlugRoute: typeof IndustriesSlugRoute
 }
@@ -596,9 +684,11 @@ const rootRouteChildren: RootRouteChildren = {
   CareersRoute: CareersRouteWithChildren,
   CaseStudiesRoute: CaseStudiesRouteWithChildren,
   ContactRoute: ContactRoute,
+  DocsRoute: DocsRouteWithChildren,
   IndustriesRoute: IndustriesRouteWithChildren,
   LeaderboardRoute: LeaderboardRoute,
   LendingRoute: LendingRoute,
+  LuxvoraRoute: LuxvoraRoute,
   MarketplaceRoute: MarketplaceRoute,
   PlatformsRoute: PlatformsRoute,
   PrivacyRoute: PrivacyRoute,

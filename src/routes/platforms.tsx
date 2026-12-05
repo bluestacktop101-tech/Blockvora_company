@@ -1,3 +1,4 @@
+import { LuxvoraFeature } from "@/components/home/LuxvoraFeature";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PlatformsGrid } from "@/components/home/PlatformsGrid";
@@ -41,6 +42,7 @@ function Page() {
       <div className="-mt-4">
         <PlatformsGrid showHeader={false} />
       </div>
+      <LuxvoraFeature />
       <BuildWithCta />
     </>
   );

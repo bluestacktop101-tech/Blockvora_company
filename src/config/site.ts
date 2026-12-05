@@ -79,8 +79,10 @@ export const headerMenus: { label: string; items: NavItem[] }[] = [
 ];
 
 export const headerLinks: NavItem[] = [
+  { label: "Products", to: "/luxvora" },
   { label: "Technology", to: "/technologies" },
   { label: "Insights", to: "/blog" },
+  { label: "Docs", to: "/docs" },
 ];
 
 export const footerNav: { title: string; items: NavItem[] }[] = [
@@ -88,6 +90,7 @@ export const footerNav: { title: string; items: NavItem[] }[] = [
     title: "Main Menu",
     items: [
       { label: "Home", to: "/" },
+      { label: "Luxvora", to: "/luxvora" },
       { label: "Services", to: "/services" },
       { label: "AI Solutions", to: "/solutions/ai-development" },
       { label: "Web3 Solutions", to: "/solutions/blockchain" },
@@ -102,6 +105,7 @@ export const footerNav: { title: string; items: NavItem[] }[] = [
     title: "Resources",
     items: [
       { label: "Blog", to: "/blog" },
+      { label: "Documentation", to: "/docs" },
       { label: "Contact", to: "/contact" },
       { label: "Terms", to: "/terms" },
       { label: "Privacy", to: "/privacy" },

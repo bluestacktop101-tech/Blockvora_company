@@ -1,3 +1,4 @@
+import { LuxvoraFeature } from "@/components/home/LuxvoraFeature";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -335,6 +336,8 @@ export function AgencyHome() {
           </div>
         </div>
       </section>
+
+      <LuxvoraFeature />
 
       <section className="overflow-hidden border-b border-zinc-200 bg-zinc-50" aria-label="Industries">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">

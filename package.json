@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "validate:docs": "node scripts/validate-public-docs.mjs",
+    "build": "node scripts/validate-public-docs.mjs && vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
