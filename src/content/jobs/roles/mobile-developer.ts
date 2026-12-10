@@ -2,7 +2,7 @@ import { defineJob } from "../shared";
 
 export default defineJob({
   open: true,
-  order: 46,
+  order: 180,
   slug: "mobile-developer",
   title: "Mobile Developer",
   department: "Engineering",

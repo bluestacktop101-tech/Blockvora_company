@@ -7,7 +7,7 @@ import { jobs } from "@/content/careers";
 import { pageHead } from "@/lib/seo";
 
 const description =
-  "Blockvora builds enterprise AI and blockchain systems for regulated industries. We're hiring across engineering, product, design, and operations.";
+  "Remote roles for Luxvora engineering, plus leadership, product, design, and developer relations.";
 
 export const Route = createFileRoute("/careers/")({
   head: () => pageHead({ title: "Careers", description, path: "/careers" }),
@@ -19,7 +19,7 @@ function Page() {
     <>
       <PageHeader
         eyebrow="Careers"
-        title="Join the team shipping production systems"
+        title="Open roles at Blockvora"
         description={description}
         meta={
           <>
@@ -27,7 +27,7 @@ function Page() {
             <span className="text-border" aria-hidden="true">
               /
             </span>
-            <span>Remote (Global) · Full-time / Part-time</span>
+            <span>Remote</span>
           </>
         }
         actions={
@@ -71,8 +71,8 @@ function Page() {
                 Don&apos;t see a matching role?
               </h2>
               <p className="text-muted-foreground mt-3 max-w-xl text-sm leading-relaxed">
-                We review relevant profiles on an ongoing basis. Send a short introduction and
-                links to work you&apos;re proud of.
+                We review relevant profiles on an ongoing basis. Send a short introduction and links
+                to work you&apos;re proud of.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 lg:justify-end">
