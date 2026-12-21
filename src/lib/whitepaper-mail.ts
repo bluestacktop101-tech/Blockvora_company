@@ -70,7 +70,7 @@ function emailHtml(downloadUrl: string, name: string) {
                 <p style="margin:0 0 16px;">${safeName}</p>
                 <p style="margin:0 0 16px;">Thank you for requesting the Luxvora whitepaper from ${escapeHtml(siteConfig.name)}.</p>
                 <p style="margin:0 0 16px;">Luxvora is ${escapeHtml(siteConfig.name)}’s proprietary real-world asset protocol, currently under development. The whitepaper describes the protocol. It does not report trading volume, contract addresses, partnerships, investment returns or a launch date.</p>
-                <p style="margin:0 0 24px;">Use the private link below to download the document.</p>
+                <p style="margin:0 0 24px;">Use the private link below to download the document. This link is available for 15 minutes.</p>
                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
                   <tr>
                     <td style="background:#09090b;border-radius:6px;">
@@ -79,7 +79,7 @@ function emailHtml(downloadUrl: string, name: string) {
                   </tr>
                 </table>
                 <p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#52525b;">If the button does not open, copy this private link into your browser:<br /><a href="${safeUrl}" style="color:#1d4ed8;word-break:break-all;">${safeUrl}</a></p>
-                <p style="margin:0 0 24px;">Please keep this link private. It is intended for the person who requested the whitepaper.</p>
+                <p style="margin:0 0 24px;">Please keep this link private. After 15 minutes, request the whitepaper again to receive a new link.</p>
                 <p style="margin:0 0 4px;">Kind regards,</p>
                 <p style="margin:0;font-weight:700;">${escapeHtml(siteConfig.name)}</p>
                 <p style="margin:4px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#52525b;">${escapeHtml(siteConfig.address)}<br /><a href="mailto:${escapeHtml(siteConfig.email)}" style="color:#1d4ed8;text-decoration:none;">${escapeHtml(siteConfig.email)}</a><br /><a href="${siteUrl}" style="color:#1d4ed8;text-decoration:none;">${siteUrl.replace(/^https?:\/\//, "")}</a></p>
@@ -109,7 +109,8 @@ function emailText(downloadUrl: string, name: string) {
     "Download the Luxvora Whitepaper:",
     downloadUrl,
     "",
-    "Please keep this link private. It is intended for the person who requested the whitepaper.",
+    "This link is available for 15 minutes. After that, request the whitepaper again to receive a new link.",
+    "Please keep this link private.",
     "",
     "Kind regards,",
     siteConfig.name,

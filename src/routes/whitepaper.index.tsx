@@ -4,7 +4,7 @@ import { WhitepaperSubscribe } from "@/components/marketing/WhitepaperSubscribe"
 import { pageHead } from "@/lib/seo";
 
 const description =
-  "Request the Luxvora whitepaper. Blockvora will email the private download link.";
+  "Request the Luxvora whitepaper. Blockvora will email a private download link, available for 15 minutes.";
 
 export const Route = createFileRoute("/whitepaper/")({
   head: () => pageHead({ title: "Luxvora Whitepaper", description, path: "/whitepaper" }),

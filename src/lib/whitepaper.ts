@@ -1,6 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+export const WHITEPAPER_LINK_TTL_MS = 15 * 60 * 1000;
 export const WHITEPAPER_FILENAME = "luxvora-whitepaper-v1.0.pdf";
+
+type WhitepaperToken = {
+  email: string;
+  exp: number;
+};
 
 function envValue(name: string) {
   const value = process.env[name];
@@ -23,6 +29,10 @@ function linkSecret() {
   return secret;
 }
 
+function sign(payload: string) {
+  return createHmac("sha256", linkSecret()).update(`whitepaper:${payload}`).digest("base64url");
+}
+
 function signaturesMatch(actual: string, expected: string) {
   const left = Buffer.from(actual);
   const right = Buffer.from(expected);
@@ -39,7 +49,39 @@ export function isWhitepaperForeverToken(token: string) {
   return signaturesMatch(token, whitepaperForeverToken());
 }
 
-export function whitepaperDownloadPath(token = whitepaperForeverToken()) {
+export function createWhitepaperToken(email: string, now = Date.now()) {
+  const payload = Buffer.from(
+    JSON.stringify({ email, exp: now + WHITEPAPER_LINK_TTL_MS } satisfies WhitepaperToken),
+    "utf8",
+  ).toString("base64url");
+  return `${payload}.${sign(payload)}`;
+}
+
+export function readWhitepaperAccess(token: string, now = Date.now()) {
+  if (isWhitepaperForeverToken(token)) {
+    return { ok: true as const, kind: "forever" as const };
+  }
+
+  const dot = token.lastIndexOf(".");
+  if (dot <= 0) return { ok: false as const, reason: "invalid" as const };
+  const payload = token.slice(0, dot);
+  const mac = token.slice(dot + 1);
+  if (!signaturesMatch(mac, sign(payload))) {
+    return { ok: false as const, reason: "invalid" as const };
+  }
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as WhitepaperToken;
+    if (typeof data.email !== "string" || typeof data.exp !== "number") {
+      return { ok: false as const, reason: "invalid" as const };
+    }
+    if (data.exp <= now) return { ok: false as const, reason: "expired" as const };
+    return { ok: true as const, kind: "timed" as const, email: data.email, exp: data.exp };
+  } catch {
+    return { ok: false as const, reason: "invalid" as const };
+  }
+}
+
+export function whitepaperDownloadPath(token: string) {
   return `/whitepaper/download?token=${encodeURIComponent(token)}`;
 }
 

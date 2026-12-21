@@ -46,8 +46,8 @@ export function WhitepaperSubscribe({
         <p className="text-xs font-semibold tracking-widest text-blue-700 uppercase">Request received</p>
         <p className="mt-3 text-xl font-semibold tracking-tight text-zinc-950">Check your email</p>
         <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-          {siteConfig.name} sent the private Luxvora whitepaper link to {email}. If it is not in your
-          inbox, check spam or write to {siteConfig.email}.
+          {siteConfig.name} sent a private Luxvora whitepaper link to {email}. The link is available
+          for 15 minutes. If it is not in your inbox, check spam or write to {siteConfig.email}.
         </p>
       </div>
     );
@@ -66,7 +66,8 @@ export function WhitepaperSubscribe({
         <div>
           <p className="text-sm font-medium text-zinc-950">Request the Luxvora whitepaper</p>
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-            Enter your work email. {siteConfig.name} will send the private download link.
+            Enter your work email. {siteConfig.name} will send a private download link, available for
+            15 minutes.
           </p>
         </div>
       ) : (
@@ -76,8 +77,8 @@ export function WhitepaperSubscribe({
             Request the Luxvora whitepaper
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600">
-            Complete this form and {siteConfig.name} will email the private whitepaper link to the
-            address you provide.
+            Complete this form and {siteConfig.name} will email a private whitepaper link to the
+            address you provide. The link is available for 15 minutes.
           </p>
         </div>
       )}

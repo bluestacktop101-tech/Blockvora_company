@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isWhitepaperForeverToken, WHITEPAPER_FILENAME } from "@/lib/whitepaper";
+import { readWhitepaperAccess, WHITEPAPER_FILENAME } from "@/lib/whitepaper";
 import { readWhitepaperPdf } from "@/lib/whitepaper-file";
 
 function htmlPage(title: string, body: string, status: number) {
@@ -33,10 +33,18 @@ export const Route = createFileRoute("/whitepaper/download")({
     handlers: {
       GET: async ({ request }) => {
         const token = new URL(request.url).searchParams.get("token") ?? "";
-        if (!isWhitepaperForeverToken(token)) {
+        const access = readWhitepaperAccess(token);
+        if (!access.ok && access.reason === "expired") {
+          return htmlPage(
+            "This whitepaper link has expired",
+            "Emailed whitepaper links are available for 15 minutes. Request the whitepaper again to receive a new link.",
+            410,
+          );
+        }
+        if (!access.ok) {
           return htmlPage(
             "This whitepaper link is not valid",
-            "Request the whitepaper with the form to receive the private download link.",
+            "Request the whitepaper with the form to receive a 15-minute download link.",
             403,
           );
         }

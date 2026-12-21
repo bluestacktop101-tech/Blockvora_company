@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { requestOrigin, whitepaperDownloadPath } from "@/lib/whitepaper";
+import { createWhitepaperToken, requestOrigin, whitepaperDownloadPath } from "@/lib/whitepaper";
 import { sendWhitepaperEmail } from "@/lib/whitepaper-mail";
 
 const recentSends = new Map<string, number>();
@@ -52,7 +52,7 @@ export const subscribeForWhitepaper = createServerFn({ method: "POST" })
       throw new Error("A whitepaper link was just sent. Check your email, or wait a minute to resend.");
     }
 
-    const downloadUrl = `${requestOrigin(getRequest())}${whitepaperDownloadPath()}`;
+    const downloadUrl = `${requestOrigin(getRequest())}${whitepaperDownloadPath(createWhitepaperToken(data.email, now))}`;
     await sendWhitepaperEmail(data.email, downloadUrl, data.name);
     await saveSubscriber(data.email);
     recentSends.set(data.email, now);
