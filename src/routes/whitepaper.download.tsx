@@ -15,7 +15,7 @@ function htmlPage(title: string, body: string, status: number) {
   <body style="font-family: Georgia, serif; max-width: 40rem; margin: 4rem auto; padding: 0 1.25rem; color: #18181b;">
     <h1>${title}</h1>
     <p>${body}</p>
-    <p><a href="/whitepaper">Subscribe again</a></p>
+    <p><a href="/whitepaper">Request the whitepaper</a></p>
   </body>
 </html>`,
     {
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/whitepaper/download")({
         if (!isWhitepaperForeverToken(token)) {
           return htmlPage(
             "This whitepaper link is not valid",
-            "Subscribe with your email to receive the private whitepaper link.",
+            "Request the whitepaper with the form to receive the private download link.",
             403,
           );
         }

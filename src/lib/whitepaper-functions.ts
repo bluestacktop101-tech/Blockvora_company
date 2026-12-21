@@ -16,6 +16,14 @@ function requiredEmail(value: unknown) {
   return email;
 }
 
+function optionalText(value: unknown, label: string, max: number) {
+  if (value == null || value === "") return "";
+  if (typeof value !== "string") throw new Error(`Enter a valid ${label}.`);
+  const text = value.trim().replace(/\s+/g, " ");
+  if (text.length > max) throw new Error(`Enter a valid ${label}.`);
+  return text;
+}
+
 async function saveSubscriber(email: string) {
   if (!isSupabaseConfigured) return;
   const { error } = await getSupabase().from("whitepaper_subscribers").insert({ email });
@@ -28,10 +36,14 @@ export const subscribeForWhitepaper = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (!input || typeof input !== "object") throw new Error("Invalid subscription.");
     const body = input as Record<string, unknown>;
-    if (typeof body["company"] === "string" && body["company"].trim()) {
+    if (typeof body["website"] === "string" && body["website"].trim()) {
       throw new Error("Could not subscribe.");
     }
-    return { email: requiredEmail(body["email"]) };
+    return {
+      email: requiredEmail(body["email"]),
+      name: optionalText(body["name"], "name", 80),
+      organization: optionalText(body["organization"], "company", 120),
+    };
   })
   .handler(async ({ data }) => {
     const now = Date.now();
@@ -41,7 +53,7 @@ export const subscribeForWhitepaper = createServerFn({ method: "POST" })
     }
 
     const downloadUrl = `${requestOrigin(getRequest())}${whitepaperDownloadPath()}`;
-    await sendWhitepaperEmail(data.email, downloadUrl);
+    await sendWhitepaperEmail(data.email, downloadUrl, data.name);
     await saveSubscriber(data.email);
     recentSends.set(data.email, now);
     return { ok: true as const };
