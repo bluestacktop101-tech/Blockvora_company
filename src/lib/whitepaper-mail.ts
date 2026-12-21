@@ -23,9 +23,9 @@ function emailHtml(downloadUrl: string) {
   return `<!doctype html>
 <html>
   <body style="font-family: Georgia, serif; color: #18181b; line-height: 1.5;">
-    <p>Here is your Luxvora whitepaper link.</p>
+    <p>Here is the Luxvora whitepaper link.</p>
     <p><a href="${downloadUrl}">Download the Luxvora Whitepaper</a></p>
-    <p>This link is available for 15 minutes. After that, subscribe again to receive a new link.</p>
+    <p>This private link stays available. Please keep it private.</p>
     <p>Luxvora is Blockvora’s proprietary real-world asset protocol, currently under development.</p>
     <p>${siteConfig.name}<br>${siteConfig.email}</p>
   </body>
@@ -34,9 +34,9 @@ function emailHtml(downloadUrl: string) {
 
 function emailText(downloadUrl: string) {
   return [
-    "Here is your Luxvora whitepaper link.",
+    "Here is the Luxvora whitepaper link.",
     downloadUrl,
-    "This link is available for 15 minutes. After that, subscribe again to receive a new link.",
+    "This private link stays available. Please keep it private.",
     "Luxvora is Blockvora’s proprietary real-world asset protocol, currently under development.",
   ].join("\n\n");
 }

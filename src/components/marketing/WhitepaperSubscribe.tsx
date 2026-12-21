@@ -32,7 +32,7 @@ export function WhitepaperSubscribe({
       <div className={cn("rounded-xl border border-zinc-200 bg-zinc-50 p-5", className)}>
         <p className="font-medium text-zinc-950">Check your email</p>
         <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-          We sent the Luxvora whitepaper link to {email}. The link is available for 15 minutes.
+          We sent the private Luxvora whitepaper link to {email}.
         </p>
       </div>
     );
@@ -47,8 +47,7 @@ export function WhitepaperSubscribe({
             Get the Luxvora whitepaper
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-600">
-            Subscribe with your email. We will send the whitepaper link. The link is available for 15
-            minutes.
+            Subscribe with your email. We will send the private whitepaper link.
           </p>
         </div>
       )}
@@ -85,7 +84,7 @@ export function WhitepaperSubscribe({
       </div>
       {compact ? (
         <p className="text-xs leading-relaxed text-zinc-500">
-          We email the whitepaper link. It stays available for 15 minutes.
+          We email the private whitepaper link.
         </p>
       ) : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
