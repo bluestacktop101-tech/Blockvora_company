@@ -155,6 +155,8 @@ function CandidateDesk() {
   const [queryText, setQueryText] = useState("");
   const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [osFilter, setOsFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "os-asc" | "os-desc">("newest");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -168,15 +170,33 @@ function CandidateDesk() {
     return [...names].sort((a, b) => a.localeCompare(b));
   }, [candidates]);
 
-  const visible = candidates.filter((candidate) => {
-    if (statusFilter !== "all" && candidate.status !== statusFilter) return false;
-    if (roleFilter !== "all" && candidate.role !== roleFilter) return false;
-    const haystack = [candidate.name, candidate.email, candidate.role, candidate.workLocation]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(queryText.trim().toLowerCase());
-  });
+  const operatingSystems = useMemo(() => {
+    const names = new Set<string>();
+    for (const candidate of candidates) {
+      names.add(candidateOsLabel(candidate.applicantOs));
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [candidates]);
+
+  const visible = candidates
+    .filter((candidate) => {
+      if (statusFilter !== "all" && candidate.status !== statusFilter) return false;
+      if (roleFilter !== "all" && candidate.role !== roleFilter) return false;
+      if (osFilter !== "all" && candidateOsLabel(candidate.applicantOs) !== osFilter) return false;
+      const haystack = [
+        candidate.name,
+        candidate.email,
+        candidate.role,
+        candidate.workLocation,
+        candidate.applicantOs,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(queryText.trim().toLowerCase());
+    })
+    .slice()
+    .sort((left, right) => compareCandidates(left, right, sortBy));
 
   const selected = visible.find((candidate) => candidate.id === selectedId) ?? visible[0] ?? null;
 
@@ -291,6 +311,35 @@ function CandidateDesk() {
               {candidateStatusLabel[status]}
             </option>
           ))}
+        </select>
+        <select
+          value={osFilter}
+          onChange={(event) => setOsFilter(event.target.value)}
+          className="border-border bg-background h-10 rounded-md border px-3 text-sm"
+          aria-label="Filter by OS"
+        >
+          <option value="all">All OS</option>
+          {operatingSystems.map((os) => (
+            <option key={os} value={os}>
+              {os}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sortBy}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (value === "newest" || value === "oldest" || value === "os-asc" || value === "os-desc") {
+              setSortBy(value);
+            }
+          }}
+          className="border-border bg-background h-10 rounded-md border px-3 text-sm"
+          aria-label="Sort candidates"
+        >
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="os-asc">OS A to Z</option>
+          <option value="os-desc">OS Z to A</option>
         </select>
         <p className="text-muted-foreground text-sm">
           {query.isLoading ? "Loading…" : `${visible.length} shown`}
@@ -539,6 +588,26 @@ function walletLabel(installed: boolean | null) {
   if (installed === true) return "Installed";
   if (installed === false) return "Not installed";
   return "";
+}
+
+function candidateOsLabel(value: string | null) {
+  const os = value?.trim();
+  return os ? os : "Unknown";
+}
+
+function compareCandidates(
+  left: Candidate,
+  right: Candidate,
+  sortBy: "newest" | "oldest" | "os-asc" | "os-desc",
+) {
+  if (sortBy === "oldest") {
+    return Date.parse(left.createdAt) - Date.parse(right.createdAt);
+  }
+  if (sortBy === "os-asc" || sortBy === "os-desc") {
+    const osOrder = candidateOsLabel(left.applicantOs).localeCompare(candidateOsLabel(right.applicantOs));
+    if (osOrder !== 0) return sortBy === "os-asc" ? osOrder : -osOrder;
+  }
+  return Date.parse(right.createdAt) - Date.parse(left.createdAt);
 }
 
 function formatWhen(value: string) {
