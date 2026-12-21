@@ -1,6 +1,4 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 
 export const WHITEPAPER_LINK_TTL_MS = 15 * 60 * 1000;
 export const WHITEPAPER_FILENAME = "luxvora-whitepaper-v1.0.pdf";
@@ -71,22 +69,6 @@ export function readWhitepaperToken(token: string, now = Date.now()) {
 
 export function whitepaperDownloadPath(token: string) {
   return `/whitepaper/download?token=${encodeURIComponent(token)}`;
-}
-
-export async function readWhitepaperPdf() {
-  const candidates = [
-    path.join(process.cwd(), "private", "docs", WHITEPAPER_FILENAME),
-    path.join(process.cwd(), "docs", WHITEPAPER_FILENAME),
-  ];
-  for (const file of candidates) {
-    try {
-      const bytes = await readFile(file);
-      if (bytes.subarray(0, 5).toString("utf8") === "%PDF-") return bytes;
-    } catch {
-      // Try the next bundled location.
-    }
-  }
-  throw new Error("The whitepaper file is unavailable.");
 }
 
 export function requestOrigin(request: Request) {

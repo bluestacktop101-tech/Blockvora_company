@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { readWhitepaperPdf, readWhitepaperToken, WHITEPAPER_FILENAME } from "@/lib/whitepaper";
+import { readWhitepaperToken, WHITEPAPER_FILENAME } from "@/lib/whitepaper";
+import { readWhitepaperPdf } from "@/lib/whitepaper-file";
 
 function htmlPage(title: string, body: string, status: number) {
   return new Response(
