@@ -1,7 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const WHITEPAPER_LINK_TTL_MS = 15 * 60 * 1000;
-export const WHITEPAPER_FILENAME = "luxvora-whitepaper-v1.0.pdf";
+export const WHITEPAPER_FILENAME_V1 = "luxvora-whitepaper-v1.0.pdf";
+export const WHITEPAPER_FILENAME_V11 = "luxvora-whitepaper-v1.1.pdf";
+
+export type WhitepaperEdition = "1.0" | "1.1";
 
 type WhitepaperToken = {
   email: string;
@@ -79,6 +82,10 @@ export function readWhitepaperAccess(token: string, now = Date.now()) {
   } catch {
     return { ok: false as const, reason: "invalid" as const };
   }
+}
+
+export function whitepaperFilename(edition: WhitepaperEdition) {
+  return edition === "1.0" ? WHITEPAPER_FILENAME_V1 : WHITEPAPER_FILENAME_V11;
 }
 
 export function whitepaperDownloadPath(token: string) {

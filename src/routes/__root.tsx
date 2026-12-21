@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { siteConfig } from "@/config/site";
+import { MOBILE_OS_BOOT_SCRIPT } from "@/lib/mobile-os";
 
 function NotFoundComponent() {
   return (
@@ -135,6 +136,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: MOBILE_OS_BOOT_SCRIPT }} />
       </head>
       <body>
         {children}

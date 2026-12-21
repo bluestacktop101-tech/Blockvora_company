@@ -15,7 +15,9 @@ function WhitepaperPage() {
   return (
     <div className="bg-white text-zinc-950">
       <Container className="py-16 sm:py-24" size="narrow">
-        <WhitepaperSubscribe />
+        <div className="whitepaper-subscribe-slot">
+          <WhitepaperSubscribe />
+        </div>
         <p className="mt-8 text-sm leading-relaxed text-zinc-600">
           Luxvora is Blockvora’s proprietary real-world asset protocol, currently under development.
           The whitepaper describes the protocol. It does not report trading volume, contract

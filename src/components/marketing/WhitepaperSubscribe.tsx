@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { subscribeForWhitepaper } from "@/lib/whitepaper-functions";
 import { siteConfig } from "@/config/site";
+import { useIsMobileOs } from "@/lib/use-mobile-os";
 import { cn } from "@/lib/utils";
 
 const fieldClass =
@@ -20,6 +21,7 @@ export function WhitepaperSubscribe({
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
+  const mobileOs = useIsMobileOs();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,9 +42,11 @@ export function WhitepaperSubscribe({
     }
   }
 
+  if (mobileOs) return null;
+
   if (status === "sent") {
     return (
-      <div className={cn("rounded-xl border border-zinc-200 bg-zinc-50 p-6 sm:p-8", className)}>
+      <div className={cn("whitepaper-subscribe rounded-xl border border-zinc-200 bg-zinc-50 p-6 sm:p-8", className)}>
         <p className="text-xs font-semibold tracking-widest text-blue-700 uppercase">Request received</p>
         <p className="mt-3 text-xl font-semibold tracking-tight text-zinc-950">Check your email</p>
         <p className="mt-2 text-sm leading-relaxed text-zinc-600">
@@ -57,6 +61,7 @@ export function WhitepaperSubscribe({
     <form
       onSubmit={onSubmit}
       className={cn(
+        "whitepaper-subscribe",
         compact ? "space-y-3" : "space-y-5 rounded-xl border border-zinc-200 bg-white p-6 sm:p-8",
         className,
       )}

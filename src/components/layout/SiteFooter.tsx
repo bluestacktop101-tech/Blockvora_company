@@ -4,6 +4,7 @@ import { footerNav, siteConfig } from "@/config/site";
 import { Container } from "@/components/common/Container";
 import { Logo } from "@/components/common/Logo";
 import { WhitepaperSubscribe } from "@/components/marketing/WhitepaperSubscribe";
+import { useIsMobileOs } from "@/lib/use-mobile-os";
 
 const socials = [
   { label: "LinkedIn", href: siteConfig.socials.linkedin, icon: Linkedin },
@@ -12,6 +13,8 @@ const socials = [
 ] as const;
 
 export function SiteFooter() {
+  const mobileOs = useIsMobileOs();
+
   return (
     <footer className="border-border bg-surface border-t">
       <Container className="py-16">
@@ -59,9 +62,11 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="border-border mt-12 border-t pt-8">
-          <WhitepaperSubscribe compact />
-        </div>
+        {mobileOs ? null : (
+          <div className="whitepaper-subscribe-slot border-border mt-12 border-t pt-8">
+            <WhitepaperSubscribe compact />
+          </div>
+        )}
 
         <div className="border-border mt-14 flex flex-col items-start justify-between gap-4 border-t pt-6 sm:flex-row sm:items-center">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">

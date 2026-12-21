@@ -15,6 +15,7 @@ if (publicFiles.length !== 0) {
 const privateFiles = [
   "blockvora-company-profile-v1.0.pdf",
   "luxvora-whitepaper-v1.0.pdf",
+  "luxvora-whitepaper-v1.1.pdf",
   "luxvora-litepaper-v1.0.pdf",
   "luxvora-roadmap-v1.0.pdf",
   "luxvora-tokenomics-v1.0.pdf",

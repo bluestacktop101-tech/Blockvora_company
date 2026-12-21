@@ -244,3 +244,9 @@
     display: block;
   }
 }
+
+/* Hide the whitepaper request form on mobile operating systems before React hydrates. */
+html.mobile-os .whitepaper-subscribe,
+html.mobile-os .whitepaper-subscribe-slot {
+  display: none !important;
+}

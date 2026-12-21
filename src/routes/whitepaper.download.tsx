@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { readWhitepaperAccess, WHITEPAPER_FILENAME } from "@/lib/whitepaper";
-import { readWhitepaperPdf } from "@/lib/whitepaper-file";
+import { readWhitepaperAccess } from "@/lib/whitepaper";
+import { readWhitepaperPdf, whitepaperEditionForRequest } from "@/lib/whitepaper-file";
 
 function htmlPage(title: string, body: string, status: number) {
   return new Response(
@@ -49,13 +49,22 @@ export const Route = createFileRoute("/whitepaper/download")({
           );
         }
 
+        const edition = whitepaperEditionForRequest(request);
+        if (!edition) {
+          return htmlPage(
+            "The whitepaper is not available on this device",
+            "Request the whitepaper from a computer to download it.",
+            403,
+          );
+        }
+
         try {
-          const pdf = await readWhitepaperPdf();
-          return new Response(pdf, {
+          const pdf = await readWhitepaperPdf(edition);
+          return new Response(pdf.bytes, {
             status: 200,
             headers: {
               "content-type": "application/pdf",
-              "content-disposition": `attachment; filename="${WHITEPAPER_FILENAME}"`,
+              "content-disposition": `attachment; filename="${pdf.filename}"`,
               "cache-control": "no-store",
               "x-robots-tag": "noindex, nofollow",
             },

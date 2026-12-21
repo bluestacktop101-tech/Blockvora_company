@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Building2, Gem, Watch } from "lucide-react";
 import { Container } from "@/components/common/Container";
 import { WhitepaperSubscribe } from "@/components/marketing/WhitepaperSubscribe";
+import { useIsMobileOs } from "@/lib/use-mobile-os";
 import { luxvoraArticles } from "@/content/blog";
 import { pageHead } from "@/lib/seo";
 
@@ -58,6 +59,7 @@ const phases = [
   ["RWA-backed lending", "Collateral valuation, enforceable security interests and risk controls."],
 ];
 function LuxvoraPage() {
+  const mobileOs = useIsMobileOs();
   return (
     <div className="bg-white text-zinc-950">
       <section className="border-b border-zinc-200 bg-zinc-950 text-white">
@@ -232,11 +234,13 @@ function LuxvoraPage() {
           </ul>
         </Container>
       </section>
-      <section className="border-t border-zinc-200 bg-zinc-50">
-        <Container className="py-14 sm:py-20">
-          <WhitepaperSubscribe />
-        </Container>
-      </section>
+      {mobileOs ? null : (
+        <section className="whitepaper-subscribe-slot border-t border-zinc-200 bg-zinc-50">
+          <Container className="py-14 sm:py-20">
+            <WhitepaperSubscribe />
+          </Container>
+        </section>
+      )}
       <Container className="py-14">
         <h2 className="font-display text-3xl font-semibold">Build with Blockvora</h2>
         <p className="mt-3 max-w-xl text-zinc-600">
