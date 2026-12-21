@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Building2, Gem, Watch } from "lucide-react";
 import { Container } from "@/components/common/Container";
+import { WhitepaperSubscribe } from "@/components/marketing/WhitepaperSubscribe";
 import { luxvoraArticles } from "@/content/blog";
 import { pageHead } from "@/lib/seo";
 
@@ -82,10 +83,10 @@ function LuxvoraPage() {
               Product roadmap
             </a>
             <Link
-              to="/docs"
+              to="/whitepaper"
               className="rounded-md border border-zinc-600 px-5 py-3 text-sm font-medium hover:bg-zinc-800"
             >
-              Documentation
+              Whitepaper
             </Link>
           </div>
         </Container>
@@ -229,6 +230,11 @@ function LuxvoraPage() {
               </li>
             ))}
           </ul>
+        </Container>
+      </section>
+      <section className="border-t border-zinc-200 bg-zinc-50">
+        <Container className="py-14 sm:py-20">
+          <WhitepaperSubscribe />
         </Container>
       </section>
       <Container className="py-14">

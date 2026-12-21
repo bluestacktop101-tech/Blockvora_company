@@ -2,7 +2,7 @@ import type { BlogPost } from "./types";
 
 const luxvoraReading = [
   { label: "Luxvora", to: "/luxvora" },
-  { label: "Documentation Center", to: "/docs" },
+  { label: "Whitepaper", to: "/whitepaper" },
 ];
 
 export const blogPosts: BlogPost[] = [
@@ -60,10 +60,7 @@ export const blogPosts: BlogPost[] = [
       {
         heading: "Building the Engineering Team",
         body: "Delivering this roadmap requires expertise across smart contract development, distributed systems, backend engineering, frontend applications, infrastructure and security. Blockvora’s engineering direction emphasizes production-oriented development, maintainable architecture and responsible implementation of blockchain technology.",
-        links: [
-          { label: "Luxvora Product Roadmap", to: "/docs/luxvora-roadmap" },
-          { label: "Technical Project Brief", to: "/docs/luxvora-technical-project-brief" },
-        ],
+        links: [{ label: "Luxvora", to: "/luxvora" }],
       },
     ],
   },
@@ -131,7 +128,7 @@ export const blogPosts: BlogPost[] = [
       {
         heading: "Long-Term Economic Development",
         body: "The economic design of LUXV will evolve alongside the development of Luxvora’s infrastructure. The objective is to establish a token model that supports practical protocol functionality rather than relying exclusively on speculative demand.",
-        links: [{ label: "Luxvora Tokenomics Paper", to: "/docs/luxvora-tokenomics" }],
+        links: [{ label: "Luxvora", to: "/luxvora" }],
       },
     ],
   },
@@ -345,7 +342,7 @@ export const blogPosts: BlogPost[] = [
         heading: "Looking Forward",
         body: "Luxvora represents Blockvora’s long-term commitment to building practical blockchain infrastructure for real-world markets. Our focus is not simply to digitize assets, but to develop the systems required to manage digital ownership responsibly throughout an asset’s lifecycle.",
         paragraphs: ["Luxvora — Own the Extraordinary."],
-        links: [{ label: "Documentation Center", to: "/docs" }],
+        links: [{ label: "Whitepaper", to: "/whitepaper" }],
       },
     ],
   },

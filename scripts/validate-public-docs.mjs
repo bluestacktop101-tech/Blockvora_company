@@ -3,32 +3,42 @@ import path from "node:path";
 
 const root = process.cwd();
 const configPath = path.join(root, "src", "config", "documents.ts");
-const docsDir = path.join(root, "public", "docs");
+const publicDocsDir = path.join(root, "public", "docs");
+const privateDocsDir = path.join(root, "private", "docs");
 const config = fs.readFileSync(configPath, "utf8");
-const files = [...config.matchAll(/file:\s*"(\/docs\/[^"]+\.pdf)"/g)].map((match) => match[1]);
+const publicFiles = [...config.matchAll(/file:\s*"(\/docs\/[^"]+\.pdf)"/g)].map((match) => match[1]);
 
-if (files.length !== 8) {
-  throw new Error(`Expected 8 public PDF paths in documents.ts, found ${files.length}.`);
+if (publicFiles.length !== 0) {
+  throw new Error(`Expected no public PDF paths in documents.ts, found ${publicFiles.length}.`);
 }
 
-const listed = new Set(files.map((file) => path.basename(file)));
-const onDisk = fs.readdirSync(docsDir).filter((name) => name.toLowerCase().endsWith(".pdf"));
+const privateFiles = [
+  "blockvora-company-profile-v1.0.pdf",
+  "luxvora-whitepaper-v1.0.pdf",
+  "luxvora-litepaper-v1.0.pdf",
+  "luxvora-roadmap-v1.0.pdf",
+  "luxvora-tokenomics-v1.0.pdf",
+  "luxvora-protocol-overview-v1.0.pdf",
+  "luxvora-technical-overview-v1.0.pdf",
+  "luxvora-technical-project-brief-v1.0.pdf",
+];
 
-for (const name of onDisk) {
-  if (!listed.has(name)) {
-    throw new Error(`Unexpected PDF in public/docs: ${name}`);
+if (fs.existsSync(publicDocsDir)) {
+  const publicPdfs = fs.readdirSync(publicDocsDir).filter((name) => name.toLowerCase().endsWith(".pdf"));
+  if (publicPdfs.length > 0) {
+    throw new Error(`Public docs folder still contains PDFs: ${publicPdfs.join(", ")}`);
   }
 }
 
-for (const file of files) {
-  const diskPath = path.join(root, "public", file.replace(/^\//, ""));
+for (const name of privateFiles) {
+  const diskPath = path.join(privateDocsDir, name);
   if (!fs.existsSync(diskPath)) {
-    throw new Error(`Missing public document: ${file}`);
+    throw new Error(`Missing private document: private/docs/${name}`);
   }
   const header = fs.readFileSync(diskPath).subarray(0, 5).toString("utf8");
   if (header !== "%PDF-") {
-    throw new Error(`${file} is not a PDF.`);
+    throw new Error(`private/docs/${name} is not a PDF.`);
   }
 }
 
-console.log(`Validated ${files.length} public PDFs.`);
+console.log(`Validated ${privateFiles.length} private PDFs. No public documentation files.`);

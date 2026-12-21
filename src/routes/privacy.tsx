@@ -25,11 +25,11 @@ function Page() {
           {[
             {
               title: "Information we collect",
-              body: "Contact details you submit (name, email, company, message), basic technical logs (IP, user agent, pages viewed) and cookies needed for site operation and analytics where enabled.",
+              body: "Contact details you submit (name, email, company, message), the email you use to subscribe for the Luxvora whitepaper, basic technical logs (IP, user agent, pages viewed) and cookies needed for site operation and analytics where enabled.",
             },
             {
               title: "How we use information",
-              body: "To respond to inquiries, operate and secure the website, improve content and — only with appropriate consent or legitimate interest — communicate about Blockvora services.",
+              body: "To respond to inquiries, send the Luxvora whitepaper link after you subscribe, operate and secure the website, improve content and — only with appropriate consent or legitimate interest — communicate about Blockvora services.",
             },
             {
               title: "Sharing",

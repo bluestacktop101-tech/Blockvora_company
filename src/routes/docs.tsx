@@ -1,10 +1,9 @@
-import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
-/** Layout for /docs and /docs/$id — child routes render via Outlet. */
+/** Documentation is hidden from the public site. */
 export const Route = createFileRoute("/docs")({
-  component: DocsLayout,
+  beforeLoad: () => {
+    throw notFound();
+  },
+  component: () => null,
 });
-
-function DocsLayout() {
-  return <Outlet />;
-}

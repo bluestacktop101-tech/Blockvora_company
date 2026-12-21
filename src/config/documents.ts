@@ -34,15 +34,6 @@ export const documents: PublicDocument[] = [
     category: "Corporate",
     description: "Accessible. Transparent. Connected.",
     version: "1.0",
-    file: "/docs/blockvora-company-profile-v1.0.pdf",
-  },
-  {
-    id: "luxvora-whitepaper",
-    title: "Luxvora Whitepaper",
-    category: "Product",
-    description: "Own the Extraordinary. | Public edition",
-    version: "1.0",
-    file: "/docs/luxvora-whitepaper-v1.0.pdf",
   },
   {
     id: "luxvora-litepaper",
@@ -50,7 +41,6 @@ export const documents: PublicDocument[] = [
     category: "Product",
     description: "A concise introduction to the Luxvora ecosystem.",
     version: "1.0",
-    file: "/docs/luxvora-litepaper-v1.0.pdf",
   },
   {
     id: "luxvora-roadmap",
@@ -58,7 +48,6 @@ export const documents: PublicDocument[] = [
     category: "Product",
     description: "Milestone-based development plan.",
     version: "1.0",
-    file: "/docs/luxvora-roadmap-v1.0.pdf",
   },
   {
     id: "luxvora-tokenomics",
@@ -66,7 +55,6 @@ export const documents: PublicDocument[] = [
     category: "Protocol",
     description: "Public edition | Supply, allocation and planned utility.",
     version: "1.0",
-    file: "/docs/luxvora-tokenomics-v1.0.pdf",
   },
   {
     id: "luxvora-protocol-overview",
@@ -74,7 +62,6 @@ export const documents: PublicDocument[] = [
     category: "Protocol",
     description: "Public description of protocol modules and transaction integrity.",
     version: "1.0",
-    file: "/docs/luxvora-protocol-overview-v1.0.pdf",
   },
   {
     id: "luxvora-technical-overview",
@@ -82,7 +69,6 @@ export const documents: PublicDocument[] = [
     category: "Developers",
     description: "Public engineering architecture and system boundaries.",
     version: "1.0",
-    file: "/docs/luxvora-technical-overview-v1.0.pdf",
   },
   {
     id: "luxvora-technical-project-brief",
@@ -90,7 +76,6 @@ export const documents: PublicDocument[] = [
     category: "Developers",
     description: "Candidate-facing engineering scope and development priorities.",
     version: "1.0",
-    file: "/docs/luxvora-technical-project-brief-v1.0.pdf",
   },
 ];
 

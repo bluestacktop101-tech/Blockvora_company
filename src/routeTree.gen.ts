@@ -30,6 +30,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as TechnologiesRouteImport } from './routes/technologies'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WhitepaperRouteImport } from './routes/whitepaper'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as CareersIndexRouteImport } from './routes/careers.index'
@@ -42,6 +43,8 @@ import { Route as IndustriesIndexRouteImport } from './routes/industries.index'
 import { Route as IndustriesSlugRouteImport } from './routes/industries.$slug'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
+import { Route as WhitepaperIndexRouteImport } from './routes/whitepaper.index'
+import { Route as WhitepaperDownloadRouteImport } from './routes/whitepaper.download'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -148,6 +151,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhitepaperRoute = WhitepaperRouteImport.update({
+  id: '/whitepaper',
+  path: '/whitepaper',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -208,6 +216,16 @@ const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => SolutionsRoute,
 } as any)
+const WhitepaperIndexRoute = WhitepaperIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WhitepaperRoute,
+} as any)
+const WhitepaperDownloadRoute = WhitepaperDownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
+  getParentRoute: () => WhitepaperRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -231,18 +249,21 @@ export interface FileRoutesByFullPath {
   '/solutions': typeof SolutionsRouteWithChildren
   '/technologies': typeof TechnologiesRoute
   '/terms': typeof TermsRoute
+  '/whitepaper': typeof WhitepaperRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/docs/$id': typeof DocsIdRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/whitepaper/download': typeof WhitepaperDownloadRoute
   '/blog/': typeof BlogIndexRoute
   '/careers/': typeof CareersIndexRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/industries/': typeof IndustriesIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
+  '/whitepaper/': typeof WhitepaperIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -266,12 +287,14 @@ export interface FileRoutesByTo {
   '/docs/$id': typeof DocsIdRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/whitepaper/download': typeof WhitepaperDownloadRoute
   '/blog': typeof BlogIndexRoute
   '/careers': typeof CareersIndexRoute
   '/case-studies': typeof CaseStudiesIndexRoute
   '/docs': typeof DocsIndexRoute
   '/industries': typeof IndustriesIndexRoute
   '/solutions': typeof SolutionsIndexRoute
+  '/whitepaper': typeof WhitepaperIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -296,18 +319,21 @@ export interface FileRoutesById {
   '/solutions': typeof SolutionsRouteWithChildren
   '/technologies': typeof TechnologiesRoute
   '/terms': typeof TermsRoute
+  '/whitepaper': typeof WhitepaperRouteWithChildren
   '/blog/$slug': typeof BlogSlugRoute
   '/careers/$slug': typeof CareersSlugRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/docs/$id': typeof DocsIdRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/whitepaper/download': typeof WhitepaperDownloadRoute
   '/blog/': typeof BlogIndexRoute
   '/careers/': typeof CareersIndexRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/industries/': typeof IndustriesIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
+  '/whitepaper/': typeof WhitepaperIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -333,18 +359,21 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/technologies'
     | '/terms'
+    | '/whitepaper'
     | '/blog/$slug'
     | '/careers/$slug'
     | '/case-studies/$slug'
     | '/docs/$id'
     | '/industries/$slug'
     | '/solutions/$slug'
+    | '/whitepaper/download'
     | '/blog/'
     | '/careers/'
     | '/case-studies/'
     | '/docs/'
     | '/industries/'
     | '/solutions/'
+    | '/whitepaper/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -368,12 +397,14 @@ export interface FileRouteTypes {
     | '/docs/$id'
     | '/industries/$slug'
     | '/solutions/$slug'
+    | '/whitepaper/download'
     | '/blog'
     | '/careers'
     | '/case-studies'
     | '/docs'
     | '/industries'
     | '/solutions'
+    | '/whitepaper'
   id:
     | '__root__'
     | '/'
@@ -397,18 +428,21 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/technologies'
     | '/terms'
+    | '/whitepaper'
     | '/blog/$slug'
     | '/careers/$slug'
     | '/case-studies/$slug'
     | '/docs/$id'
     | '/industries/$slug'
     | '/solutions/$slug'
+    | '/whitepaper/download'
     | '/blog/'
     | '/careers/'
     | '/case-studies/'
     | '/docs/'
     | '/industries/'
     | '/solutions/'
+    | '/whitepaper/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -433,6 +467,7 @@ export interface RootRouteChildren {
   SolutionsRoute: typeof SolutionsRouteWithChildren
   TechnologiesRoute: typeof TechnologiesRoute
   TermsRoute: typeof TermsRoute
+  WhitepaperRoute: typeof WhitepaperRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -584,6 +619,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/whitepaper': {
+      id: '/whitepaper'
+      path: '/whitepaper'
+      fullPath: '/whitepaper'
+      preLoaderRoute: typeof WhitepaperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/': {
       id: '/blog/'
       path: '/'
@@ -668,6 +710,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SolutionsSlugRouteImport
       parentRoute: typeof SolutionsRoute
     }
+    '/whitepaper/': {
+      id: '/whitepaper/'
+      path: '/'
+      fullPath: '/whitepaper/'
+      preLoaderRoute: typeof WhitepaperIndexRouteImport
+      parentRoute: typeof WhitepaperRoute
+    }
+    '/whitepaper/download': {
+      id: '/whitepaper/download'
+      path: '/download'
+      fullPath: '/whitepaper/download'
+      preLoaderRoute: typeof WhitepaperDownloadRouteImport
+      parentRoute: typeof WhitepaperRoute
+    }
   }
 }
 
@@ -750,6 +806,20 @@ const SolutionsRouteWithChildren = SolutionsRoute._addFileChildren(
   SolutionsRouteChildren,
 )
 
+interface WhitepaperRouteChildren {
+  WhitepaperDownloadRoute: typeof WhitepaperDownloadRoute
+  WhitepaperIndexRoute: typeof WhitepaperIndexRoute
+}
+
+const WhitepaperRouteChildren: WhitepaperRouteChildren = {
+  WhitepaperDownloadRoute: WhitepaperDownloadRoute,
+  WhitepaperIndexRoute: WhitepaperIndexRoute,
+}
+
+const WhitepaperRouteWithChildren = WhitepaperRoute._addFileChildren(
+  WhitepaperRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -772,6 +842,7 @@ const rootRouteChildren: RootRouteChildren = {
   SolutionsRoute: SolutionsRouteWithChildren,
   TechnologiesRoute: TechnologiesRoute,
   TermsRoute: TermsRoute,
+  WhitepaperRoute: WhitepaperRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

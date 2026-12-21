@@ -3,6 +3,7 @@ import { Github, Linkedin, Mail, MapPin, Twitter } from "lucide-react";
 import { footerNav, siteConfig } from "@/config/site";
 import { Container } from "@/components/common/Container";
 import { Logo } from "@/components/common/Logo";
+import { WhitepaperSubscribe } from "@/components/marketing/WhitepaperSubscribe";
 
 const socials = [
   { label: "LinkedIn", href: siteConfig.socials.linkedin, icon: Linkedin },
@@ -56,6 +57,10 @@ export function SiteFooter() {
               </nav>
             ))}
           </div>
+        </div>
+
+        <div className="border-border mt-12 border-t pt-8">
+          <WhitepaperSubscribe compact />
         </div>
 
         <div className="border-border mt-14 flex flex-col items-start justify-between gap-4 border-t pt-6 sm:flex-row sm:items-center">
