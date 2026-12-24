@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -199,6 +199,13 @@ function CandidateDesk() {
     .sort((left, right) => compareCandidates(left, right, sortBy));
 
   const selected = visible.find((candidate) => candidate.id === selectedId) ?? visible[0] ?? null;
+  const detailRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [selectedId]);
 
   async function save(candidate: Candidate, status: CandidateStatus, notes: string) {
     setActionError(null);
@@ -357,8 +364,8 @@ function CandidateDesk() {
         </p>
       ) : null}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <ul className="border-border divide-border bg-card divide-y overflow-hidden rounded-xl border">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <ul className="border-border divide-border bg-card divide-y overflow-hidden rounded-xl border lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto">
           {visible.length === 0 && !query.isLoading ? (
             <li className="text-muted-foreground px-4 py-10 text-sm">No applications match.</li>
           ) : null}
@@ -388,20 +395,25 @@ function CandidateDesk() {
           ))}
         </ul>
 
-        {selected ? (
-          <CandidateDetail
-            key={selected.id}
-            candidate={selected}
-            canManage={query.data?.canManage === true}
-            onSave={save}
-            onDelete={remove}
-            onResume={openResume}
-          />
-        ) : (
-          <div className="border-border text-muted-foreground hidden rounded-xl border border-dashed p-6 text-sm lg:block">
-            Select a candidate to review their application.
-          </div>
-        )}
+        <div
+          ref={detailRef}
+          className="order-first lg:sticky lg:top-6 lg:order-none lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto"
+        >
+          {selected ? (
+            <CandidateDetail
+              key={selected.id}
+              candidate={selected}
+              canManage={query.data?.canManage === true}
+              onSave={save}
+              onDelete={remove}
+              onResume={openResume}
+            />
+          ) : (
+            <div className="border-border text-muted-foreground hidden rounded-xl border border-dashed p-6 text-sm lg:block">
+              Select a candidate to review their application.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
