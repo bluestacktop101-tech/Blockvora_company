@@ -860,7 +860,9 @@ export const sendCandidateEmail = createServerFn({ method: "POST" })
       if (isMissingRelation(saved.error) || isMissingFunction(saved.error)) {
         throw new Error("Email was sent, but history could not be saved. Run the email SQL migration.");
       }
-      throw new Error("Email accepted, but history could not be saved. Do not resend automatically.");
+      throw new Error(
+        `Email accepted, but history could not be saved. Do not resend automatically. ${saved.error.message}`,
+      );
     }
     return { ok: true, storedLocally: !apiKey };
   });

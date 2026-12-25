@@ -3,7 +3,7 @@
 
 create table if not exists public.candidate_email_messages (
   id uuid primary key default gen_random_uuid(),
-  application_id uuid not null references public.career_applications(id) on delete cascade,
+  application_id uuid not null,
   direction text not null check (direction in ('inbound', 'outbound')),
   provider_id text unique,
   subject text not null,
@@ -11,6 +11,15 @@ create table if not exists public.candidate_email_messages (
   created_at timestamptz not null default now(),
   read_at timestamptz
 );
+
+alter table public.candidate_email_messages
+  drop constraint if exists candidate_email_messages_application_id_fkey;
+
+alter table public.candidate_email_messages
+  add constraint candidate_email_messages_application_id_fkey
+  foreign key (application_id)
+  references public.career_applications(id)
+  on delete cascade;
 
 create index if not exists candidate_email_messages_application_id_created_at_idx
   on public.candidate_email_messages (application_id, created_at);
