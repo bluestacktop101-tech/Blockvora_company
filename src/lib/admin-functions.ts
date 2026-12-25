@@ -546,14 +546,20 @@ export const resumeUrl = createServerFn({ method: "POST" })
   });
 
 async function candidateEmail(client: SupabaseClient, env: ReturnType<typeof readEnv>, id: string) {
-  if (env.service) {
-    const existing = await client.from("career_applications").select("email, name, role").eq("id", id).maybeSingle();
-    if (existing.error) throw new Error(existing.error.message || "Could not load the candidate.");
+  const existing = await client
+    .from("career_applications")
+    .select("email, name, role")
+    .eq("id", id)
+    .maybeSingle();
+  if (!existing.error && existing.data) {
     return {
-      email: typeof existing.data?.email === "string" ? existing.data.email : "",
-      name: typeof existing.data?.name === "string" ? existing.data.name : "",
-      role: typeof existing.data?.role === "string" ? existing.data.role : "",
+      email: typeof existing.data.email === "string" ? existing.data.email : "",
+      name: typeof existing.data.name === "string" ? existing.data.name : "",
+      role: typeof existing.data.role === "string" ? existing.data.role : "",
     };
+  }
+  if (env.service) {
+    throw new Error(existing.error?.message || "Could not load the candidate.");
   }
   const listed = await client.rpc("admin_list_applications", { admin_password: env.password });
   if (listed.error) throw new Error(listed.error.message || "Could not load the candidate.");
@@ -623,6 +629,8 @@ async function insertEmailRow(
 async function writeDevEmailOutbox(payload: Record<string, unknown>) {
   const dir = path.join(process.cwd(), ".tmp", "candidate-email-outbox");
   await mkdir(dir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  await writeFile(path.join(dir, `${stamp}.json`), JSON.stringify(payload, null, 2), "utf8");
   await writeFile(path.join(dir, "latest.json"), JSON.stringify(payload, null, 2), "utf8");
 }
 
@@ -782,15 +790,27 @@ export const markCandidateEmailsRead = createServerFn({ method: "POST" })
 export const sendCandidateEmail = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
     if (!input || typeof input !== "object") throw new Error("Invalid request.");
-    const body = input as { id?: unknown; from?: unknown; subject?: unknown; body?: unknown };
+    const body = input as {
+      id?: unknown;
+      from?: unknown;
+      subject?: unknown;
+      body?: unknown;
+      idempotencyKey?: unknown;
+    };
     const id = parseId(body.id);
     const from = typeof body.from === "string" ? body.from : "";
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
     const message = typeof body.body === "string" ? body.body.trim() : "";
+    const idempotencyKey =
+      typeof body.idempotencyKey === "string" &&
+      /^[a-zA-Z0-9._:-]{8,120}$/.test(body.idempotencyKey)
+        ? body.idempotencyKey
+        : "";
     if (!subject || subject.length > 200 || /[\r\n]/.test(subject) || !message || message.length > 30000) {
       throw new Error("Enter a valid subject and message.");
     }
-    return { id, from, subject, body: message };
+    if (!idempotencyKey) throw new Error("Could not start the send. Try again.");
+    return { id, from, subject, body: message, idempotencyKey };
   })
   .handler(async ({ data }) => {
     await requireAdmin();
@@ -825,24 +845,37 @@ export const sendCandidateEmail = createServerFn({ method: "POST" })
         subject: data.subject,
         html,
         text,
+        idempotencyKey: data.idempotencyKey,
         sentAt: new Date().toISOString(),
       });
     } else {
-      const sent = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from,
-          to: [candidate.email],
-          subject: data.subject,
-          html,
-          text,
-          reply_to: replyTo,
-        }),
-      });
+      let sent: Response;
+      try {
+        sent = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key": data.idempotencyKey,
+          },
+          body: JSON.stringify({
+            from,
+            to: [candidate.email],
+            subject: data.subject,
+            html,
+            text,
+            reply_to: replyTo,
+          }),
+          signal: AbortSignal.timeout(20000),
+        });
+      } catch {
+        throw new Error("Send timed out. Retry once. A second copy will not be sent.");
+      }
+      if (sent.status === 409) {
+        throw new Error(
+          "This send key was already used with a different message. Edit the email and send again.",
+        );
+      }
       if (!sent.ok) throw new Error("Resend rejected the message. Check server configuration.");
       const provider = (await sent.json()) as { id?: string };
       providerId = typeof provider.id === "string" ? provider.id : null;
@@ -856,15 +889,12 @@ export const sendCandidateEmail = createServerFn({ method: "POST" })
       body: html,
       readAt: new Date().toISOString(),
     });
-    if (saved.error) {
-      if (isMissingRelation(saved.error) || isMissingFunction(saved.error)) {
-        throw new Error("Email was sent, but history could not be saved. Run the email SQL migration.");
-      }
-      throw new Error(
-        `Email accepted, but history could not be saved. Do not resend automatically. ${saved.error.message}`,
-      );
-    }
-    return { ok: true, storedLocally: !apiKey };
+    return {
+      ok: true,
+      storedLocally: !apiKey,
+      historySaved: !saved.error,
+      historyError: saved.error?.message ?? null,
+    };
   });
 
 export async function recordInboundCandidateEmail(input: {

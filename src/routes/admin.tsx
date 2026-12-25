@@ -786,6 +786,9 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
   const [notice, setNotice] = useState("");
   const [needsMigration, setNeedsMigration] = useState(false);
   const [copied, setCopied] = useState(false);
+  const sendLock = useRef(false);
+  const sendKey = useRef("");
+  const sendStore = `blockvora-candidate-email-send:${id}`;
 
   useEffect(() => {
     let active = true;
@@ -854,7 +857,11 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
           placeholder="Blockvora Recruitment <hello@blockvora.org>"
           maxLength={200}
           value={from}
-          onChange={(event) => setFrom(event.target.value)}
+          onChange={(event) => {
+            sendKey.current = "";
+            sessionStorage.removeItem(sendStore);
+            setFrom(event.target.value);
+          }}
           className="border-border bg-background w-full rounded-md border p-2 text-sm"
         />
       </label>
@@ -887,9 +894,13 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
               <button
                 type="button"
                 className="mt-2 text-xs underline-offset-4 hover:underline"
-                onClick={() =>
-                  setSubject(/^re:/i.test(message.subject) ? message.subject : `Re: ${message.subject}`)
-                }
+                onClick={() => {
+                  sendKey.current = "";
+                  sessionStorage.removeItem(sendStore);
+                  setSubject(
+                    /^re:/i.test(message.subject) ? message.subject : `Re: ${message.subject}`,
+                  );
+                }}
               >
                 Reply
               </button>
@@ -923,7 +934,11 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
         placeholder="Subject"
         maxLength={200}
         value={subject}
-        onChange={(event) => setSubject(event.target.value)}
+        onChange={(event) => {
+          sendKey.current = "";
+          sessionStorage.removeItem(sendStore);
+          setSubject(event.target.value);
+        }}
         className="border-border bg-background w-full rounded-md border p-2 text-sm"
       />
       <textarea
@@ -932,7 +947,11 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
         rows={8}
         maxLength={30000}
         value={body}
-        onChange={(event) => setBody(event.target.value)}
+        onChange={(event) => {
+          sendKey.current = "";
+          sessionStorage.removeItem(sendStore);
+          setBody(event.target.value);
+        }}
         className="border-border bg-background w-full rounded-md border p-2 font-mono text-sm"
       />
       {body.trim() ? (
@@ -951,23 +970,63 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
         disabled={busy || !from.trim() || !subject.trim() || !body.trim()}
         className="bg-foreground text-background inline-flex min-h-9 w-fit items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
         onClick={() => {
+          if (sendLock.current) return;
+          sendLock.current = true;
+          if (!sendKey.current) {
+            try {
+              const saved = JSON.parse(sessionStorage.getItem(sendStore) || "") as {
+                key?: string;
+                from?: string;
+                subject?: string;
+                body?: string;
+              };
+              if (
+                saved.key &&
+                saved.from === from &&
+                saved.subject === subject &&
+                saved.body === body
+              ) {
+                sendKey.current = saved.key;
+              }
+            } catch {
+              sendKey.current = "";
+            }
+          }
+          if (!sendKey.current) sendKey.current = crypto.randomUUID();
+          sessionStorage.setItem(
+            sendStore,
+            JSON.stringify({ key: sendKey.current, from, subject, body }),
+          );
           void (async () => {
             setBusy(true);
             setNotice("");
             try {
               const result = await sendCandidateEmail({
-                data: { id, from, subject, body },
+                data: { id, from, subject, body, idempotencyKey: sendKey.current },
               });
+              sendKey.current = "";
+              sessionStorage.removeItem(sendStore);
               setBody("");
-              setNotice(
-                result.storedLocally
-                  ? "Saved to chat history locally. Set RESEND_API_KEY to send."
-                  : "Sent and saved to chat history.",
-              );
-              await refresh();
+              if (result.storedLocally) {
+                setNotice("Saved to chat history locally. Set RESEND_API_KEY to send.");
+              } else if (result.historySaved) {
+                setNotice("Sent and saved to chat history.");
+              } else {
+                setNotice("Email sent. Do not send again. Chat history could not be saved.");
+              }
+              try {
+                await refresh();
+              } catch {
+                // The email already left. A history reload failure must not look like a failed send.
+              }
             } catch (cause) {
-              setNotice(cause instanceof Error ? cause.message : "Request failed. Check Resend before retrying.");
+              setNotice(
+                cause instanceof Error
+                  ? cause.message
+                  : "Request failed. Retry once. A second copy will not be sent.",
+              );
             } finally {
+              sendLock.current = false;
               setBusy(false);
             }
           })();
