@@ -8,6 +8,18 @@ import {
   type CandidateStatus,
 } from "@/lib/candidates";
 import { CAREER_RESUMES_BUCKET } from "@/lib/supabase";
+import {
+  defaultFromEmail,
+  emailLogoUrl,
+  parseSenderFrom,
+  senderAddress,
+  toEmailHtml,
+  toEmailText,
+  withEmailTextFooter,
+  wrapEmailHtml,
+} from "@/lib/admin-email-html";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 
 type DbError = { message?: string; code?: string } | null;
 
@@ -183,6 +195,42 @@ function isMissingFunction(error: DbError) {
 
 function isMissingColumn(error: DbError) {
   return error?.code === "42703" || /column .+ does not exist/i.test(error?.message ?? "");
+}
+
+function isMissingRelation(error: DbError) {
+  return (
+    error?.code === "42P01" ||
+    error?.code === "PGRST205" ||
+    /could not find the table/i.test(error?.message ?? "") ||
+    /relation .+ does not exist/i.test(error?.message ?? "")
+  );
+}
+
+export type CandidateEmailMessage = {
+  id: string;
+  applicationId: string;
+  direction: "inbound" | "outbound";
+  subject: string;
+  body: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+function mapEmailRow(row: Record<string, unknown>): CandidateEmailMessage {
+  const direction = row["direction"] === "inbound" ? "inbound" : "outbound";
+  return {
+    id: String(row["id"] ?? ""),
+    applicationId: String(row["application_id"] ?? ""),
+    direction,
+    subject: String(row["subject"] ?? ""),
+    body: String(row["body"] ?? ""),
+    createdAt: String(row["created_at"] ?? ""),
+    readAt: text(row["read_at"]),
+  };
+}
+
+function isEmailAddress(value: string) {
+  return /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
 }
 
 const columns =
@@ -490,3 +538,259 @@ export const resumeUrl = createServerFn({ method: "POST" })
     }
     return { url: signed.data.signedUrl };
   });
+
+async function candidateEmail(client: SupabaseClient, env: ReturnType<typeof readEnv>, id: string) {
+  if (env.service) {
+    const existing = await client.from("career_applications").select("email, name, role").eq("id", id).maybeSingle();
+    if (existing.error) throw new Error(existing.error.message || "Could not load the candidate.");
+    return {
+      email: typeof existing.data?.email === "string" ? existing.data.email : "",
+      name: typeof existing.data?.name === "string" ? existing.data.name : "",
+      role: typeof existing.data?.role === "string" ? existing.data.role : "",
+    };
+  }
+  const listed = await client.rpc("admin_list_applications", { admin_password: env.password });
+  if (listed.error) throw new Error(listed.error.message || "Could not load the candidate.");
+  const rows = Array.isArray(listed.data) ? listed.data : [];
+  const match = rows.find((row) => (row as Record<string, unknown>)["id"] === id) as
+    | Record<string, unknown>
+    | undefined;
+  return {
+    email: typeof match?.["email"] === "string" ? match["email"] : "",
+    name: typeof match?.["name"] === "string" ? match["name"] : "",
+    role: typeof match?.["role"] === "string" ? match["role"] : "",
+  };
+}
+
+async function listEmailRows(
+  client: SupabaseClient,
+  env: ReturnType<typeof readEnv>,
+  applicationId: string,
+) {
+  if (env.service) {
+    const listed = await client
+      .from("candidate_email_messages")
+      .select("id, application_id, direction, subject, body, created_at, read_at")
+      .eq("application_id", applicationId)
+      .order("created_at", { ascending: true });
+    return listed;
+  }
+  return client.rpc("admin_list_candidate_emails", {
+    admin_password: env.password,
+    application_id: applicationId,
+  });
+}
+
+async function insertEmailRow(
+  client: SupabaseClient,
+  env: ReturnType<typeof readEnv>,
+  row: {
+    applicationId: string;
+    direction: "inbound" | "outbound";
+    providerId: string | null;
+    subject: string;
+    body: string;
+    readAt: string | null;
+  },
+) {
+  if (env.service) {
+    return client.from("candidate_email_messages").insert({
+      application_id: row.applicationId,
+      direction: row.direction,
+      provider_id: row.providerId,
+      subject: row.subject,
+      body: row.body,
+      read_at: row.readAt,
+    });
+  }
+  return client.rpc("admin_insert_candidate_email", {
+    admin_password: env.password,
+    application_id: row.applicationId,
+    next_direction: row.direction,
+    next_provider_id: row.providerId,
+    next_subject: row.subject,
+    next_body: row.body,
+    next_read_at: row.readAt,
+  });
+}
+
+async function writeDevEmailOutbox(payload: Record<string, unknown>) {
+  const dir = path.join(process.cwd(), ".tmp", "candidate-email-outbox");
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, "latest.json"), JSON.stringify(payload, null, 2), "utf8");
+}
+
+export const listCandidateEmails = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    if (!input || typeof input !== "object") throw new Error("Invalid request.");
+    return { id: parseId((input as { id?: unknown }).id) };
+  })
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const env = readEnv();
+    const client = adminClient();
+    const setup = await ensureAdminPassword(client);
+    if (!setup.ready) {
+      return {
+        needsMigration: true,
+        defaultFrom: defaultFromEmail(),
+        messages: [] as CandidateEmailMessage[],
+      };
+    }
+    const listed = await listEmailRows(client, env, data.id);
+    if (listed.error) {
+      if (isMissingRelation(listed.error) || isMissingFunction(listed.error)) {
+        return {
+          needsMigration: true,
+          defaultFrom: defaultFromEmail(),
+          messages: [] as CandidateEmailMessage[],
+        };
+      }
+      throw new Error(listed.error.message || "Could not load email history.");
+    }
+    const rows = Array.isArray(listed.data) ? listed.data : [];
+    return {
+      needsMigration: false,
+      defaultFrom: defaultFromEmail(),
+      messages: rows.map((row) => mapEmailRow(row as Record<string, unknown>)),
+    };
+  });
+
+export const markCandidateEmailsRead = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    if (!input || typeof input !== "object") throw new Error("Invalid request.");
+    return { id: parseId((input as { id?: unknown }).id) };
+  })
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const env = readEnv();
+    const client = adminClient();
+    if (env.service) {
+      const { error } = await client
+        .from("candidate_email_messages")
+        .update({ read_at: new Date().toISOString() })
+        .eq("application_id", data.id)
+        .eq("direction", "inbound")
+        .is("read_at", null);
+      if (error) throw new Error(error.message || "Could not mark messages read.");
+    } else {
+      const marked = await client.rpc("admin_mark_candidate_emails_read", {
+        admin_password: env.password,
+        application_id: data.id,
+      });
+      if (marked.error) throw new Error(marked.error.message || "Could not mark messages read.");
+    }
+    return { ok: true };
+  });
+
+export const sendCandidateEmail = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    if (!input || typeof input !== "object") throw new Error("Invalid request.");
+    const body = input as { id?: unknown; from?: unknown; subject?: unknown; body?: unknown };
+    const id = parseId(body.id);
+    const from = typeof body.from === "string" ? body.from : "";
+    const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+    const message = typeof body.body === "string" ? body.body.trim() : "";
+    if (!subject || subject.length > 200 || /[\r\n]/.test(subject) || !message || message.length > 30000) {
+      throw new Error("Enter a valid subject and message.");
+    }
+    return { id, from, subject, body: message };
+  })
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const env = readEnv();
+    const client = adminClient();
+    const setup = await ensureAdminPassword(client);
+    if (!setup.ready) throw new Error("Run the SQL migration before sending email.");
+
+    const from = parseSenderFrom(data.from || defaultFromEmail());
+    if (!from) throw new Error("Enter a From address on blockvora.org.");
+
+    const candidate = await candidateEmail(client, env, data.id);
+    if (!candidate.email || !isEmailAddress(candidate.email)) {
+      throw new Error("Invalid candidate email.");
+    }
+
+    const html = wrapEmailHtml(toEmailHtml(data.body), emailLogoUrl(envValue("SITE_URL") || envValue("VITE_SITE_URL")));
+    const text = withEmailTextFooter(toEmailText(toEmailHtml(data.body)) || data.body);
+    const replyDomain = envValue("RESEND_REPLY_DOMAIN");
+    const replyTo = replyDomain ? `candidate-${data.id}@${replyDomain}` : senderAddress(from);
+    const apiKey = envValue("RESEND_API_KEY");
+
+    let providerId: string | null = null;
+    if (!apiKey) {
+      if (envValue("NODE_ENV") === "production") {
+        throw new Error("Resend is not configured. Set RESEND_API_KEY.");
+      }
+      await writeDevEmailOutbox({
+        from,
+        to: candidate.email,
+        replyTo,
+        subject: data.subject,
+        html,
+        text,
+        sentAt: new Date().toISOString(),
+      });
+    } else {
+      const sent = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [candidate.email],
+          subject: data.subject,
+          html,
+          text,
+          reply_to: replyTo,
+        }),
+      });
+      if (!sent.ok) throw new Error("Resend rejected the message. Check server configuration.");
+      const provider = (await sent.json()) as { id?: string };
+      providerId = typeof provider.id === "string" ? provider.id : null;
+    }
+
+    const saved = await insertEmailRow(client, env, {
+      applicationId: data.id,
+      direction: "outbound",
+      providerId,
+      subject: data.subject,
+      body: html,
+      readAt: new Date().toISOString(),
+    });
+    if (saved.error) {
+      if (isMissingRelation(saved.error) || isMissingFunction(saved.error)) {
+        throw new Error("Email was sent, but history could not be saved. Run the email SQL migration.");
+      }
+      throw new Error("Email accepted, but history could not be saved. Do not resend automatically.");
+    }
+    return { ok: true, storedLocally: !apiKey };
+  });
+
+export async function recordInboundCandidateEmail(input: {
+  applicationId: string;
+  providerId: string;
+  sender: string;
+  subject: string;
+  body: string;
+}) {
+  const env = readEnv();
+  const client = adminClient();
+  const candidate = await candidateEmail(client, env, input.applicationId);
+  const address = senderAddress(input.sender);
+  if (!candidate.email || address !== candidate.email.toLowerCase()) {
+    return { ok: true as const, ignored: true as const };
+  }
+  const saved = await insertEmailRow(client, env, {
+    applicationId: input.applicationId,
+    direction: "inbound",
+    providerId: input.providerId,
+    subject: input.subject.slice(0, 200) || "(No subject)",
+    body: input.body.slice(0, 100000),
+    readAt: null,
+  });
+  if (saved.error) throw new Error(saved.error.message || "Could not save the inbound email.");
+  return { ok: true as const, ignored: false as const };
+}

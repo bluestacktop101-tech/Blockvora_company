@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import setupSql from "../../supabase/migrations/20261116_admin_candidates.sql?raw";
+import emailSetupSql from "../../supabase/migrations/20261225_candidate_email.sql?raw";
 import {
   candidateStatusLabel,
   candidateStatuses,
@@ -14,10 +15,20 @@ import {
   adminLogout,
   deleteCandidate,
   getAdminSession,
+  listCandidateEmails,
   listCandidates,
+  markCandidateEmailsRead,
   resumeUrl,
+  sendCandidateEmail,
   updateCandidate,
+  type CandidateEmailMessage,
 } from "@/lib/admin-functions";
+import {
+  looksLikeHtml,
+  sanitizeEmailHtml,
+  toEmailHtml,
+  wrapEmailHtml,
+} from "@/lib/admin-email-html";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin")({
@@ -51,7 +62,7 @@ function AdminPage() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto min-h-screen max-w-7xl px-4 py-8 sm:px-6">
       <header className="flex items-center justify-between gap-4">
         <div>
           <p className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
@@ -364,7 +375,7 @@ function CandidateDesk() {
         </p>
       ) : null}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,34rem)] lg:items-start">
         <ul className="border-border divide-border bg-card divide-y overflow-hidden rounded-xl border lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto">
           {visible.length === 0 && !query.isLoading ? (
             <li className="text-muted-foreground px-4 py-10 text-sm">No applications match.</li>
@@ -557,7 +568,211 @@ function CandidateDetail({
           </p>
         </section>
       ) : null}
+
+      <CandidateEmail key={candidate.id} id={candidate.id} email={candidate.email} />
     </article>
+  );
+}
+
+function CandidateEmail({ id, email }: { id: string; email: string }) {
+  const [messages, setMessages] = useState<CandidateEmailMessage[]>([]);
+  const [from, setFrom] = useState("Blockvora Recruitment <hello@blockvora.org>");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [needsMigration, setNeedsMigration] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const result = await listCandidateEmails({ data: { id } });
+        if (!active) return;
+        setMessages(result.messages);
+        setNeedsMigration(result.needsMigration);
+        if (result.defaultFrom) {
+          setFrom((current) =>
+            current === "Blockvora Recruitment <hello@blockvora.org>" ? result.defaultFrom : current,
+          );
+        }
+      } catch {
+        if (active) setNotice("Could not load email history.");
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [id]);
+
+  const unread = messages.filter((message) => message.direction === "inbound" && !message.readAt).length;
+
+  async function refresh() {
+    const history = await listCandidateEmails({ data: { id } });
+    setMessages(history.messages);
+    setNeedsMigration(history.needsMigration);
+  }
+
+  return (
+    <section className="border-border mt-5 grid gap-3 rounded-xl border p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold">Email conversation</h3>
+        <span className="text-muted-foreground text-xs">{unread} unread</span>
+      </div>
+      <p className="text-muted-foreground break-all text-xs">To: {email}</p>
+      {needsMigration ? (
+        <div className="border-border bg-background rounded-md border p-3">
+          <p className="text-sm">
+            Run the email SQL once so this page can save the conversation.
+          </p>
+          <button
+            type="button"
+            className="bg-foreground text-background mt-3 inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium"
+            onClick={() => {
+              void navigator.clipboard.writeText(emailSetupSql).then(() => {
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+              });
+            }}
+          >
+            {copied ? "Copied" : "Copy email SQL"}
+          </button>
+        </div>
+      ) : null}
+      <label className="grid gap-1 text-sm">
+        <span className="text-muted-foreground text-xs font-medium">From</span>
+        <input
+          aria-label="From email"
+          placeholder="Blockvora Recruitment <hello@blockvora.org>"
+          maxLength={200}
+          value={from}
+          onChange={(event) => setFrom(event.target.value)}
+          className="border-border bg-background w-full rounded-md border p-2 text-sm"
+        />
+      </label>
+      <div className="max-h-80 space-y-3 overflow-y-auto overscroll-contain" aria-live="polite">
+        {messages.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No messages yet.</p>
+        ) : null}
+        {messages.map((message) => (
+          <article
+            key={message.id}
+            className={cn(
+              "rounded-lg p-3 text-sm",
+              message.direction === "outbound" ? "bg-secondary ml-5" : "bg-secondary/60 mr-5",
+            )}
+          >
+            <p className="text-muted-foreground text-xs">
+              {message.direction === "outbound" ? "Recruiter" : "Candidate"} ·{" "}
+              {formatWhenTime(message.createdAt)}
+            </p>
+            <p className="font-medium break-words">{message.subject}</p>
+            {looksLikeHtml(message.body) ? (
+              <div
+                className="mt-1 max-w-none break-words text-sm leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(message.body) }}
+              />
+            ) : (
+              <p className="whitespace-pre-wrap break-words">{message.body}</p>
+            )}
+            {message.direction === "inbound" ? (
+              <button
+                type="button"
+                className="mt-2 text-xs underline-offset-4 hover:underline"
+                onClick={() =>
+                  setSubject(/^re:/i.test(message.subject) ? message.subject : `Re: ${message.subject}`)
+                }
+              >
+                Reply
+              </button>
+            ) : null}
+          </article>
+        ))}
+      </div>
+      {unread > 0 ? (
+        <button
+          type="button"
+          className="text-left text-xs underline-offset-4 hover:underline"
+          onClick={() => {
+            void markCandidateEmailsRead({ data: { id } })
+              .then(() =>
+                setMessages((current) =>
+                  current.map((message) =>
+                    message.direction === "inbound"
+                      ? { ...message, readAt: new Date().toISOString() }
+                      : message,
+                  ),
+                ),
+              )
+              .catch(() => setNotice("Could not mark read."));
+          }}
+        >
+          Mark replies as read
+        </button>
+      ) : null}
+      <input
+        aria-label="Email subject"
+        placeholder="Subject"
+        maxLength={200}
+        value={subject}
+        onChange={(event) => setSubject(event.target.value)}
+        className="border-border bg-background w-full rounded-md border p-2 text-sm"
+      />
+      <textarea
+        aria-label="Email HTML message"
+        placeholder="Paste or write HTML..."
+        rows={8}
+        maxLength={30000}
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        className="border-border bg-background w-full rounded-md border p-2 font-mono text-sm"
+      />
+      {body.trim() ? (
+        <div className="border-border bg-background rounded-md border p-3 text-sm">
+          <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+            HTML preview
+          </p>
+          <div
+            className="break-words"
+            dangerouslySetInnerHTML={{ __html: wrapEmailHtml(toEmailHtml(body), "/logo.png") }}
+          />
+        </div>
+      ) : null}
+      <button
+        type="button"
+        disabled={busy || !from.trim() || !subject.trim() || !body.trim()}
+        className="bg-foreground text-background inline-flex min-h-9 w-fit items-center rounded-md px-3 text-sm font-medium disabled:opacity-50"
+        onClick={() => {
+          void (async () => {
+            setBusy(true);
+            setNotice("");
+            try {
+              const result = await sendCandidateEmail({
+                data: { id, from, subject, body },
+              });
+              setBody("");
+              setNotice(result.storedLocally ? "Saved locally. Set RESEND_API_KEY to send." : "Accepted by Resend.");
+              await refresh();
+            } catch (cause) {
+              setNotice(cause instanceof Error ? cause.message : "Request failed. Check Resend before retrying.");
+            } finally {
+              setBusy(false);
+            }
+          })();
+        }}
+      >
+        {busy ? "Sending..." : "Send email"}
+      </button>
+      {notice ? (
+        <p role="status" className="text-xs break-words">
+          {notice}
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -626,4 +841,10 @@ function formatWhen(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value || "—";
   return format(date, "MMM d, yyyy");
+}
+
+function formatWhenTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value || "—";
+  return format(date, "MMM d, yyyy HH:mm");
 }

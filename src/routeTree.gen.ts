@@ -26,6 +26,7 @@ import { Route as LuxvoraRouteImport } from './routes/luxvora'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as PlatformsRouteImport } from './routes/platforms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResendInboundRouteImport } from './routes/resend-inbound'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as TechnologiesRouteImport } from './routes/technologies'
@@ -129,6 +130,11 @@ const PlatformsRoute = PlatformsRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResendInboundRoute = ResendInboundRouteImport.update({
+  id: '/resend-inbound',
+  path: '/resend-inbound',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -245,6 +251,7 @@ export interface FileRoutesByFullPath {
   '/marketplace': typeof MarketplaceRoute
   '/platforms': typeof PlatformsRoute
   '/privacy': typeof PrivacyRoute
+  '/resend-inbound': typeof ResendInboundRoute
   '/services': typeof ServicesRoute
   '/solutions': typeof SolutionsRouteWithChildren
   '/technologies': typeof TechnologiesRoute
@@ -278,6 +285,7 @@ export interface FileRoutesByTo {
   '/marketplace': typeof MarketplaceRoute
   '/platforms': typeof PlatformsRoute
   '/privacy': typeof PrivacyRoute
+  '/resend-inbound': typeof ResendInboundRoute
   '/services': typeof ServicesRoute
   '/technologies': typeof TechnologiesRoute
   '/terms': typeof TermsRoute
@@ -315,6 +323,7 @@ export interface FileRoutesById {
   '/marketplace': typeof MarketplaceRoute
   '/platforms': typeof PlatformsRoute
   '/privacy': typeof PrivacyRoute
+  '/resend-inbound': typeof ResendInboundRoute
   '/services': typeof ServicesRoute
   '/solutions': typeof SolutionsRouteWithChildren
   '/technologies': typeof TechnologiesRoute
@@ -355,6 +364,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/platforms'
     | '/privacy'
+    | '/resend-inbound'
     | '/services'
     | '/solutions'
     | '/technologies'
@@ -388,6 +398,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/platforms'
     | '/privacy'
+    | '/resend-inbound'
     | '/services'
     | '/technologies'
     | '/terms'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/platforms'
     | '/privacy'
+    | '/resend-inbound'
     | '/services'
     | '/solutions'
     | '/technologies'
@@ -463,6 +475,7 @@ export interface RootRouteChildren {
   MarketplaceRoute: typeof MarketplaceRoute
   PlatformsRoute: typeof PlatformsRoute
   PrivacyRoute: typeof PrivacyRoute
+  ResendInboundRoute: typeof ResendInboundRoute
   ServicesRoute: typeof ServicesRoute
   SolutionsRoute: typeof SolutionsRouteWithChildren
   TechnologiesRoute: typeof TechnologiesRoute
@@ -589,6 +602,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resend-inbound': {
+      id: '/resend-inbound'
+      path: '/resend-inbound'
+      fullPath: '/resend-inbound'
+      preLoaderRoute: typeof ResendInboundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -838,6 +858,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketplaceRoute: MarketplaceRoute,
   PlatformsRoute: PlatformsRoute,
   PrivacyRoute: PrivacyRoute,
+  ResendInboundRoute: ResendInboundRoute,
   ServicesRoute: ServicesRoute,
   SolutionsRoute: SolutionsRouteWithChildren,
   TechnologiesRoute: TechnologiesRoute,
