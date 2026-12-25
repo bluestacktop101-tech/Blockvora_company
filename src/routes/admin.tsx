@@ -15,6 +15,7 @@ import {
   adminLogout,
   deleteCandidate,
   getAdminSession,
+  listAllCandidateEmails,
   listCandidateEmails,
   listCandidates,
   markCandidateEmailsRead,
@@ -48,6 +49,7 @@ function AdminPage() {
   const router = useRouter();
   const [authenticated, setAuthenticated] = useState(initial.authenticated);
   const [configured] = useState(initial.configured);
+  const [tab, setTab] = useState<"candidates" | "history">("candidates");
 
   async function onLogin(password: string) {
     await adminLogin({ data: { password } });
@@ -68,7 +70,9 @@ function AdminPage() {
           <p className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
             Blockvora
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Candidates</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+            {tab === "history" ? "Chat history" : "Candidates"}
+          </h1>
         </div>
         {authenticated ? (
           <button
@@ -82,7 +86,35 @@ function AdminPage() {
       </header>
 
       {authenticated ? (
-        <CandidateDesk />
+        <>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab("candidates")}
+              className={cn(
+                "inline-flex min-h-10 items-center rounded-md border px-4 text-sm font-medium",
+                tab === "candidates"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border hover:bg-secondary",
+              )}
+            >
+              Candidates
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("history")}
+              className={cn(
+                "inline-flex min-h-10 items-center rounded-md border px-4 text-sm font-medium",
+                tab === "history"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border hover:bg-secondary",
+              )}
+            >
+              Chat history
+            </button>
+          </div>
+          {tab === "history" ? <ChatHistoryDesk /> : <CandidateDesk />}
+        </>
       ) : (
         <LoginPanel configured={configured} onLogin={onLogin} />
       )}
@@ -574,7 +606,178 @@ function CandidateDetail({
   );
 }
 
+function ChatHistoryDesk() {
+  const queryClient = useQueryClient();
+  const candidatesQuery = useQuery({
+    queryKey: ["admin-candidates"],
+    queryFn: () => listCandidates(),
+  });
+  const historyQuery = useQuery({
+    queryKey: ["admin-email-history"],
+    queryFn: () => listAllCandidateEmails(),
+  });
+  const [queryText, setQueryText] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const candidates = candidatesQuery.data?.candidates ?? [];
+  const messages = historyQuery.data?.messages ?? [];
+  const conversations = useMemo(() => {
+    const byId = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        email: string;
+        role: string | null;
+        lastAt: string;
+        lastSubject: string;
+        preview: string;
+        count: number;
+        unread: number;
+      }
+    >();
+    for (const candidate of candidates) {
+      byId.set(candidate.id, {
+        id: candidate.id,
+        name: candidate.name,
+        email: candidate.email,
+        role: candidate.role,
+        lastAt: "",
+        lastSubject: "",
+        preview: "",
+        count: 0,
+        unread: 0,
+      });
+    }
+    for (const message of messages) {
+      const current = byId.get(message.applicationId) ?? {
+        id: message.applicationId,
+        name: message.candidateName || "Unknown candidate",
+        email: message.candidateEmail || "",
+        role: message.candidateRole ?? null,
+        lastAt: "",
+        lastSubject: "",
+        preview: "",
+        count: 0,
+        unread: 0,
+      };
+      current.count += 1;
+      if (message.direction === "inbound" && !message.readAt) current.unread += 1;
+      if (!current.lastAt || Date.parse(message.createdAt) >= Date.parse(current.lastAt)) {
+        current.lastAt = message.createdAt;
+        current.lastSubject = message.subject;
+        current.preview = message.body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      }
+      byId.set(message.applicationId, current);
+    }
+    return [...byId.values()]
+      .filter((conversation) => conversation.count > 0)
+      .filter((conversation) => {
+        const haystack = [conversation.name, conversation.email, conversation.role, conversation.lastSubject]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(queryText.trim().toLowerCase());
+      })
+      .sort((left, right) => Date.parse(right.lastAt) - Date.parse(left.lastAt));
+  }, [candidates, messages, queryText]);
+
+  const selected =
+    conversations.find((conversation) => conversation.id === selectedId) ?? conversations[0] ?? null;
+
+  return (
+    <div className="mt-8">
+      {historyQuery.data?.needsMigration ? (
+        <section className="border-border bg-card rounded-xl border p-5">
+          <h2 className="text-sm font-semibold">Save chat history</h2>
+          <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+            Run the email SQL once so sent messages stay in Chat history.
+          </p>
+        </section>
+      ) : null}
+
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <input
+          value={queryText}
+          onChange={(event) => setQueryText(event.target.value)}
+          placeholder="Search name, email, subject"
+          className="border-border bg-background h-10 min-w-56 flex-1 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
+          aria-label="Search chat history"
+        />
+        <p className="text-muted-foreground text-sm">
+          {historyQuery.isLoading ? "Loading…" : `${conversations.length} conversations`}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            void queryClient.invalidateQueries({ queryKey: ["admin-email-history"] });
+          }}
+          className="border-border inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium"
+        >
+          Refresh
+        </button>
+      </div>
+
+      {historyQuery.error ? (
+        <p className="mt-4 text-sm text-red-600" role="alert">
+          {historyQuery.error instanceof Error ? historyQuery.error.message : "Could not load chat history."}
+        </p>
+      ) : null}
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(24rem,34rem)] lg:items-start">
+        <ul className="border-border divide-border bg-card divide-y overflow-hidden rounded-xl border lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto">
+          {conversations.length === 0 && !historyQuery.isLoading ? (
+            <li className="text-muted-foreground px-4 py-10 text-sm">No saved chats yet.</li>
+          ) : null}
+          {conversations.map((conversation) => (
+            <li key={conversation.id}>
+              <button
+                type="button"
+                onClick={() => setSelectedId(conversation.id)}
+                className={cn(
+                  "hover:bg-secondary/60 flex w-full items-start justify-between gap-3 px-4 py-3 text-left",
+                  selected?.id === conversation.id && "bg-secondary",
+                )}
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{conversation.name}</span>
+                  <span className="text-muted-foreground mt-0.5 block truncate text-xs">
+                    {conversation.lastSubject || "No subject"} · {formatWhenTime(conversation.lastAt)}
+                  </span>
+                  <span className="text-muted-foreground mt-1 block truncate text-xs">
+                    {conversation.preview || conversation.email}
+                  </span>
+                </span>
+                <span className="text-muted-foreground shrink-0 text-xs">
+                  {conversation.unread > 0 ? `${conversation.unread} unread` : `${conversation.count}`}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="order-first lg:sticky lg:top-6 lg:order-none lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto">
+          {selected ? (
+            <article className="border-border bg-card rounded-xl border p-5">
+              <h2 className="text-lg font-semibold">{selected.name}</h2>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {selected.role ?? "General application"}
+              </p>
+              <CandidateEmail key={selected.id} id={selected.id} email={selected.email} />
+            </article>
+          ) : (
+            <div className="border-border text-muted-foreground hidden rounded-xl border border-dashed p-6 text-sm lg:block">
+              Saved conversations appear here after you send an email.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CandidateEmail({ id, email }: { id: string; email: string }) {
+  const queryClient = useQueryClient();
   const [messages, setMessages] = useState<CandidateEmailMessage[]>([]);
   const [from, setFrom] = useState("Blockvora Recruitment <hello@blockvora.org>");
   const [subject, setSubject] = useState("");
@@ -615,6 +818,7 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
     const history = await listCandidateEmails({ data: { id } });
     setMessages(history.messages);
     setNeedsMigration(history.needsMigration);
+    await queryClient.invalidateQueries({ queryKey: ["admin-email-history"] });
   }
 
   return (
@@ -755,7 +959,11 @@ function CandidateEmail({ id, email }: { id: string; email: string }) {
                 data: { id, from, subject, body },
               });
               setBody("");
-              setNotice(result.storedLocally ? "Saved locally. Set RESEND_API_KEY to send." : "Accepted by Resend.");
+              setNotice(
+                result.storedLocally
+                  ? "Saved to chat history locally. Set RESEND_API_KEY to send."
+                  : "Sent and saved to chat history.",
+              );
               await refresh();
             } catch (cause) {
               setNotice(cause instanceof Error ? cause.message : "Request failed. Check Resend before retrying.");

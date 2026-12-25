@@ -214,6 +214,9 @@ export type CandidateEmailMessage = {
   body: string;
   createdAt: string;
   readAt: string | null;
+  candidateName?: string | undefined;
+  candidateEmail?: string | undefined;
+  candidateRole?: string | null | undefined;
 };
 
 function mapEmailRow(row: Record<string, unknown>): CandidateEmailMessage {
@@ -226,6 +229,9 @@ function mapEmailRow(row: Record<string, unknown>): CandidateEmailMessage {
     body: String(row["body"] ?? ""),
     createdAt: String(row["created_at"] ?? ""),
     readAt: text(row["read_at"]),
+    ...(text(row["candidate_name"]) ? { candidateName: text(row["candidate_name"]) ?? undefined } : {}),
+    ...(text(row["candidate_email"]) ? { candidateEmail: text(row["candidate_email"]) ?? undefined } : {}),
+    ...(text(row["candidate_role"]) ? { candidateRole: text(row["candidate_role"]) } : {}),
   };
 }
 
@@ -655,6 +661,96 @@ export const listCandidateEmails = createServerFn({ method: "POST" })
       messages: rows.map((row) => mapEmailRow(row as Record<string, unknown>)),
     };
   });
+
+export const listAllCandidateEmails = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdmin();
+  const env = readEnv();
+  const client = adminClient();
+  const setup = await ensureAdminPassword(client);
+  if (!setup.ready) {
+    return { needsMigration: true, messages: [] as CandidateEmailMessage[] };
+  }
+
+  if (env.service) {
+    const listed = await client
+      .from("candidate_email_messages")
+      .select("id, application_id, direction, subject, body, created_at, read_at")
+      .order("created_at", { ascending: false })
+      .limit(2000);
+    if (listed.error) {
+      if (isMissingRelation(listed.error) || isMissingFunction(listed.error)) {
+        return { needsMigration: true, messages: [] as CandidateEmailMessage[] };
+      }
+      throw new Error(listed.error.message || "Could not load chat history.");
+    }
+    return {
+      needsMigration: false,
+      messages: (listed.data ?? []).map((row) => mapEmailRow(row as Record<string, unknown>)),
+    };
+  }
+
+  const listed = await client.rpc("admin_list_all_candidate_emails", {
+    admin_password: env.password,
+  });
+  if (!listed.error) {
+    const rows = Array.isArray(listed.data) ? listed.data : [];
+    return {
+      needsMigration: false,
+      messages: rows.map((row) => mapEmailRow(row as Record<string, unknown>)),
+    };
+  }
+  if (!isMissingFunction(listed.error) && !isMissingRelation(listed.error)) {
+    throw new Error(listed.error.message || "Could not load chat history.");
+  }
+
+  const applications = await client.rpc("admin_list_applications", { admin_password: env.password });
+  if (applications.error) {
+    if (isMissingFunction(applications.error) || isMissingRelation(applications.error)) {
+      return { needsMigration: true, messages: [] as CandidateEmailMessage[] };
+    }
+    throw new Error(applications.error.message || "Could not load chat history.");
+  }
+
+  const rows = Array.isArray(applications.data) ? applications.data : [];
+  const messages: CandidateEmailMessage[] = [];
+  for (let index = 0; index < rows.length; index += 25) {
+    const chunk = rows.slice(index, index + 25);
+    const loaded = await Promise.all(
+      chunk.map(async (row) => {
+        const record = row as Record<string, unknown>;
+        const applicationId = String(record["id"] ?? "");
+        if (!applicationId) return [] as CandidateEmailMessage[];
+        const history = await listEmailRows(client, env, applicationId);
+        if (history.error) {
+          if (isMissingRelation(history.error) || isMissingFunction(history.error)) {
+            throw new Error("needs-migration");
+          }
+          throw new Error(history.error.message || "Could not load chat history.");
+        }
+        const items = Array.isArray(history.data) ? history.data : [];
+        return items.map((item) => {
+          const mapped = mapEmailRow(item as Record<string, unknown>);
+          const candidateName = text(record["name"]);
+          const candidateEmail = text(record["email"]);
+          const candidateRole = text(record["role"]);
+          return {
+            ...mapped,
+            ...(candidateName ? { candidateName } : {}),
+            ...(candidateEmail ? { candidateEmail } : {}),
+            ...(candidateRole ? { candidateRole } : {}),
+          };
+        });
+      }),
+    ).catch((cause: unknown) => {
+      if (cause instanceof Error && cause.message === "needs-migration") return null;
+      throw cause;
+    });
+    if (!loaded) return { needsMigration: true, messages: [] as CandidateEmailMessage[] };
+    for (const items of loaded) messages.push(...items);
+  }
+  messages.sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+  return { needsMigration: false, messages };
+});
 
 export const markCandidateEmailsRead = createServerFn({ method: "POST" })
   .validator((input: unknown) => {
